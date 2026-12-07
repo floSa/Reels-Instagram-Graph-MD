@@ -41,11 +41,22 @@ def recolter(dossier: Path, *, tout: bool = False, aujourdhui: str | None = None
     dossier.mkdir(parents=True, exist_ok=True)
     magasin = lire_json(dossier / "enregistres.json")
 
+    # Une lecture complète interrompue reprend à sa dernière page au lieu de tout relire.
+    reprise = dossier / "curseur.txt"
+    debut = reprise.read_text(encoding="utf-8").strip() if tout and reprise.exists() else ""
+
     erreur = None
     try:
-        lus = (lire or live.lire_enregistres)(session_instagram(), connus=None if tout else set(magasin))
+        lus = (lire or live.lire_enregistres)(
+            session_instagram(), connus=None if tout else set(magasin), **({"curseur": debut} if debut else {})
+        )
+        if tout:
+            reprise.unlink(missing_ok=True)
     except live.ErreurLive as exc:
         lus, erreur = exc.partiels, str(exc)
+        if tout and exc.curseur:
+            reprise.write_text(exc.curseur, encoding="utf-8")
+            erreur += " La relance avec --tout reprendra où la lecture s'est arrêtée."
 
     nouveaux = []
     for e in lus:

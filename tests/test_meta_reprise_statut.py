@@ -233,6 +233,57 @@ class TestLive:
             live.lire_enregistres({"sessionid": "x"}, pause=0, ouvrir=refuse)
         assert len(appels) == 1
 
+    def test_page_html_au_lieu_du_json_garde_ce_qui_a_ete_lu(self):
+        import io
+
+        from reels_graph_md import live
+
+        pages = iter([Reponse({"items": [media("AAA", ["11"])], "more_available": True, "next_max_id": "9"})])
+
+        def ouvrir(requete, timeout):
+            page = next(pages, None)
+            if page is None:
+                page = Reponse({})
+                page.flux = io.BytesIO(b"<!DOCTYPE html><html></html>")
+            return page
+
+        with pytest.raises(live.ErreurLive, match="page web") as erreur:
+            live.lire_enregistres({"sessionid": "x"}, pause=0, ouvrir=ouvrir)
+        assert [e["url"] for e in erreur.value.partiels] == ["https://instagram.com/reel/AAA"]
+
+    def test_coupure_reseau_reessaie_puis_garde_ce_qui_a_ete_lu(self, monkeypatch):
+        from reels_graph_md import live
+
+        monkeypatch.setattr(live, "ATTENTE_RESEAU", 0)
+        appels = []
+        pages = iter([Reponse({"items": [media("AAA", ["11"])], "more_available": True, "next_max_id": "9"})])
+
+        def ouvrir(requete, timeout):
+            appels.append(requete.full_url)
+            page = next(pages, None)
+            if page is None:
+                raise TimeoutError("The read operation timed out")
+            return page
+
+        with pytest.raises(live.ErreurLive, match="Réseau") as erreur:
+            live.lire_enregistres({"sessionid": "x"}, pause=0, ouvrir=ouvrir)
+        assert len(erreur.value.partiels) == 1 and erreur.value.curseur == "9"
+        assert len(appels) == 1 + 1 + live.ESSAIS_RESEAU  # la page 2 est retentée, pas la page 1
+
+    def test_coupure_passagere_ne_s_arrete_pas(self, monkeypatch):
+        from reels_graph_md import live
+
+        monkeypatch.setattr(live, "ATTENTE_RESEAU", 0)
+        reponses = iter([OSError("DNS"), Reponse({"items": [media("AAA", ["11"])]})])
+
+        def ouvrir(requete, timeout):
+            r = next(reponses)
+            if isinstance(r, Exception):
+                raise r
+            return r
+
+        assert len(live.lire_enregistres({"sessionid": "x"}, pause=0, ouvrir=ouvrir)) == 1
+
 
 class TestSync:
     def test_aligner_garde_la_forme_deja_connue(self):
@@ -314,3 +365,20 @@ class TestRecolte:
 
         nouveaux, erreur = recolte.recolter(tmp_path, lire=lire)
         assert nouveaux == ["https://instagram.com/reel/AAA"] and erreur == "429"
+
+    def test_lecture_complete_interrompue_reprend_a_sa_derniere_page(self, tmp_path, monkeypatch):
+        from reels_graph_md import live, recolte
+
+        monkeypatch.setattr(recolte, "session_instagram", lambda: {})
+        recus = []
+
+        def coupe(cookies, connus, curseur=""):
+            recus.append(curseur)
+            raise live.ErreurLive("Réseau", [], "PAGE9")
+
+        recolte.recolter(tmp_path, tout=True, lire=coupe)
+        assert (tmp_path / "curseur.txt").read_text(encoding="utf-8") == "PAGE9"
+
+        recolte.recolter(tmp_path, tout=True, lire=lambda c, connus, curseur="": recus.append(curseur) or [])
+        assert recus == ["", "PAGE9"]
+        assert not (tmp_path / "curseur.txt").exists()  # lecture terminée : la prochaine repart du début

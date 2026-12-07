@@ -32,12 +32,15 @@ from pathlib import Path
 
 COOKIES_UTILES = ("sessionid", "csrftoken", "ds_user_id", "mid", "ig_did")
 APP_ID = "936619743392459"  # identifiant public de l'app web Instagram
+ESSAIS_RESEAU = 3  # coupures réseau seulement : un refus d'Instagram (429, session) arrête net
+ATTENTE_RESEAU = 30.0
 
 
 class ErreurLive(Exception):
-    def __init__(self, message: str, partiels: list[dict] | None = None):
+    def __init__(self, message: str, partiels: list[dict] | None = None, curseur: str = ""):
         super().__init__(message)
         self.partiels = partiels or []  # ce qui avait été lu avant l'arrêt : à conserver
+        self.curseur = curseur  # page où l'arrêt a eu lieu : une relance complète reprend là
 
 
 def identifiant_collection(texte: str) -> str:
@@ -79,39 +82,62 @@ def lire_enregistres(
     *,
     connus: set[str] | None = None,
     pause: float = 5.0,
+    curseur: str = "",
     ouvrir=urllib.request.urlopen,
 ) -> list[dict]:
     """Enregistrements du plus récent au plus ancien : url, collections, auteur, légende.
 
     Avec `connus` (URLs déjà vues), on s'arrête à la première page qui ne contient
     rien de nouveau : une lecture hebdomadaire coûte une requête, pas dix.
+    `curseur` reprend une lecture interrompue à la page où elle s'était arrêtée.
     """
     entetes = {
         "Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()),
         "X-IG-App-ID": APP_ID,
         "X-CSRFToken": cookies.get("csrftoken", ""),
         "X-Requested-With": "XMLHttpRequest",
+        "X-ASBD-ID": "129477",
+        # Sans ces en-têtes de requête fetch, Instagram renvoie la page web (HTML) au lieu du JSON (constaté en décembre 2026).
+        "Accept": "*/*",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-origin",
         "Referer": "https://www.instagram.com/",
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0",
     }
     trouves: list[dict] = []
     vus: set[str] = set()
-    curseur = ""
+    essais = 0
     while True:
         adresse = "https://www.instagram.com/api/v1/feed/saved/posts/?count=50"
         if curseur:
             adresse += f"&max_id={curseur}"
         try:
-            with ouvrir(urllib.request.Request(adresse, headers=entetes), timeout=30) as reponse:
+            with ouvrir(urllib.request.Request(adresse, headers=entetes), timeout=60) as reponse:
                 donnees = json.load(reponse)
+        except json.JSONDecodeError as exc:
+            raise ErreurLive(
+                "Instagram a renvoyé une page web au lieu des données : session expirée ou route modifiée. "
+                "Reconnecte-toi sur instagram.com dans Firefox ; si ça persiste, les en-têtes de live.py sont à revoir.",
+                trouves,
+                curseur,
+            ) from exc
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 raise ErreurLive(
-                    "Instagram rate-limite (429). Rien d'autre n'a été demandé : réessaie dans une heure.", trouves
+                    "Instagram rate-limite (429). Rien d'autre n'a été demandé : réessaie dans une heure.", trouves, curseur
                 ) from exc
             if exc.code in (400, 401, 403):
-                raise ErreurLive(f"Instagram refuse la session ({exc.code}) : reconnecte-toi sur instagram.com dans Firefox.", trouves) from exc
-            raise ErreurLive(f"Instagram a répondu {exc.code}.", trouves) from exc
+                raise ErreurLive(f"Instagram refuse la session ({exc.code}) : reconnecte-toi sur instagram.com dans Firefox.", trouves, curseur) from exc
+            raise ErreurLive(f"Instagram a répondu {exc.code}.", trouves, curseur) from exc
+        except OSError as exc:  # délai dépassé, connexion coupée : on réessaie la même page, puis on rend ce qui a été lu
+            essais += 1
+            if essais <= ESSAIS_RESEAU:
+                print(f"  réseau : {exc} — nouvel essai {essais}/{ESSAIS_RESEAU} dans {ATTENTE_RESEAU:.0f} s", file=sys.stderr, flush=True)
+                time.sleep(ATTENTE_RESEAU)
+                continue
+            raise ErreurLive(f"Réseau : {exc}. Relance la commande.", trouves, curseur) from exc
+        essais = 0
 
         nouveaux_sur_la_page = 0
         for element in donnees.get("items", []):
