@@ -29,7 +29,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from . import index, ingest, live, reprise, ytdlp
+from . import index, ingest, liens, live, reprise, ytdlp
 from .ingest import log
 from .journal import Journal
 from .mailler import mailler
@@ -51,6 +51,7 @@ def fusionner_config(vault: Path, args: argparse.Namespace) -> dict:
         ("collection", args.collection),
         ("collection_id", live.identifiant_collection(args.collection_id) if args.collection_id else None),
         ("export", args.export),
+        ("recolte", args.recolte),
         ("reprendre_de", args.reprendre_de),
         ("themes", [t.strip() for t in args.themes.split(",")] if args.themes else None),
     ):
@@ -108,6 +109,12 @@ def aligner(urls: list[str], connus: dict[str, str]) -> list[str]:
     return [connus.get(code_de(u), u) for u in urls]
 
 
+def groupes_de_recolte(dossier: Path) -> dict[str, list[str]]:
+    """URL -> noms des collections où elle est rangée, d'après la récolte `reels-urls`."""
+    noms = lire_json(dossier / "collections.json")
+    return {u: [noms.get(i, i) for i in e.get("collections", [])] for u, e in lire_json(dossier / "enregistres.json").items()}
+
+
 def lire_cible(vault: Path, config: dict, connus: dict[str, str]) -> list[str]:
     """Liens de la collection, mémorisés dans `cible.json`.
 
@@ -116,7 +123,13 @@ def lire_cible(vault: Path, config: dict, connus: dict[str, str]) -> list[str]:
     affichée mais ne bloque pas le reste.
     """
     urls, origine, dernier = None, "", None
-    if config.get("collection_id"):
+    if config.get("recolte"):
+        nom = config["collection"].strip().lower()
+        urls = [u for u, g in groupes_de_recolte(Path(config["recolte"]).expanduser()).items() if nom in (x.lower() for x in g) and liens.est_contenu(u)]
+        origine = f"récolte {config['recolte']}"
+        fichier = Path(config["recolte"]).expanduser() / "enregistres.json"
+        dernier = datetime.fromtimestamp(fichier.stat().st_mtime) if fichier.exists() else datetime.now()
+    elif config.get("collection_id"):
         try:
             magasin = actualiser_enregistres(vault)
             urls = [u for u, e in magasin.items() if config["collection_id"] in e["collections"]]
@@ -167,6 +180,10 @@ def main() -> int:
         "--decouvrir",
         action="store_true",
         help="lire tous les enregistrements et décrire chaque collection, pour repérer la sienne",
+    )
+    parseur.add_argument(
+        "--recolte",
+        help="dossier de reels-urls (Instagram + Facebook) : la collection y est cherchée par son nom (mémorisé)",
     )
     parseur.add_argument("--export", help=f"repli : dossier ou zip de l'export Meta (défaut : {EXPORT_DEFAUT})")
     parseur.add_argument("--reprendre-de", dest="reprendre_de", help="ancien vault dont réutiliser les reels déjà traités")
@@ -231,9 +248,12 @@ def main() -> int:
             code = 2
         else:
             log(f"{len(a_faire)} reel(s) à traiter.")
+            # Chaque fiche porte tous les groupes du reel (tags) ; sans récolte, la collection du vault.
+            groupes = (groupes_de_recolte(Path(config["recolte"]).expanduser()) if config.get("recolte")
+                       else {u: [config["collection"]] for u in a_faire})
             code = ingest.traiter_lot(
                 a_faire, vault, dossiers, carnet,
-                cookies=args.cookies, langue=args.langue, pause=args.pause, lire_inbox=False,
+                cookies=args.cookies, langue=args.langue, pause=args.pause, lire_inbox=False, groupes=groupes,
             )
     elif not urls_cible:
         log("Aucune cible : la collection n'a pas pu être lue, rien à télécharger.")

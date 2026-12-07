@@ -1,6 +1,9 @@
 """Récolte hebdomadaire : l'adresse de chaque reel enregistré et sa collection.
 
-    uv run reels-urls --dossier ~/Documents/Enregistres-Instagram
+    uv run reels-urls --dossier ~/Documents/Enregistres-Reels
+
+Instagram puis Facebook (même profil Firefox, `--sans-facebook` pour s'en passer).
+Les noms des collections Facebook s'écrivent seuls dans `collections.json`.
 
 Rien n'est téléchargé ni transcrit : cette commande ne fait que tenir à jour la
 liste des enregistrements, avec les collections où ils sont rangés. C'est elle que
@@ -26,7 +29,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import live
+from . import facebook, live, ytdlp
 from .statut import lire_json
 from .sync import session_instagram
 
@@ -35,8 +38,21 @@ def noms_de_collections(dossier: Path) -> dict[str, str]:
     return lire_json(dossier / "collections.json")
 
 
-def recolter(dossier: Path, *, tout: bool = False, aujourdhui: str | None = None, lire=None) -> tuple[list[str], str | None]:
-    """Met à jour les fichiers du dossier. Retourne (URLs nouvelles, message d'erreur éventuel)."""
+def session_facebook_et_lecture() -> list[dict]:
+    profils = ytdlp.profils_firefox_windows() if ytdlp.sous_wsl() else []
+    if not profils:
+        raise live.ErreurLive("Aucun profil Firefox trouvé pour lire la session Facebook.")
+    return facebook.lire_enregistres(facebook.cookies_facebook(profils[0]))
+
+
+def recolter(
+    dossier: Path, *, tout: bool = False, aujourdhui: str | None = None, lire=None, lire_facebook=None
+) -> tuple[list[str], str | None]:
+    """Met à jour les fichiers du dossier. Retourne (URLs nouvelles, message d'erreur éventuel).
+
+    `lire_facebook` (sans argument, rend des enregistrements avec `noms`) ajoute Facebook ;
+    absent, seul Instagram est lu. Une erreur d'une plateforme n'empêche pas l'autre.
+    """
     aujourdhui = aujourdhui or date.today().isoformat()
     dossier.mkdir(parents=True, exist_ok=True)
     magasin = lire_json(dossier / "enregistres.json")
@@ -57,6 +73,20 @@ def recolter(dossier: Path, *, tout: bool = False, aujourdhui: str | None = None
         if tout and exc.curseur:
             reprise.write_text(exc.curseur, encoding="utf-8")
             erreur += " La relance avec --tout reprendra où la lecture s'est arrêtée."
+        erreur = f"Instagram : {erreur}"
+
+    if lire_facebook:
+        try:
+            lus_fb = lire_facebook()
+        except live.ErreurLive as exc:
+            lus_fb = exc.partiels
+            erreur = " ; ".join(filter(None, [erreur, f"Facebook : {exc}"]))
+        # Facebook donne le nom des collections : collections.json se remplit tout seul.
+        noms = noms_de_collections(dossier)
+        for e in lus_fb:
+            noms.update(zip(e["collections"], e.pop("noms")))
+        (dossier / "collections.json").write_text(json.dumps(noms, ensure_ascii=False, indent=1), encoding="utf-8")
+        lus = list(lus) + lus_fb
 
     nouveaux = []
     for e in lus:
@@ -84,13 +114,14 @@ def recolter(dossier: Path, *, tout: bool = False, aujourdhui: str | None = None
 
 
 def main() -> int:
-    parseur = argparse.ArgumentParser(prog="reels-urls", description="Récolte les URL des reels enregistrés avec leurs collections.")
+    parseur = argparse.ArgumentParser(prog="reels-urls", description="Récolte les URL des reels enregistrés (Instagram et Facebook) avec leurs collections.")
     parseur.add_argument("--dossier", required=True)
-    parseur.add_argument("--tout", action="store_true", help="relire tous les enregistrements (première fois, ou collections réorganisées)")
+    parseur.add_argument("--tout", action="store_true", help="Instagram : relire tous les enregistrements (première fois, ou collections réorganisées)")
+    parseur.add_argument("--sans-facebook", action="store_true", help="ne lire qu'Instagram")
     args = parseur.parse_args()
 
     dossier = Path(args.dossier).expanduser()
-    nouveaux, erreur = recolter(dossier, tout=args.tout)
+    nouveaux, erreur = recolter(dossier, tout=args.tout, lire_facebook=None if args.sans_facebook else session_facebook_et_lecture)
     total = len(lire_json(dossier / "enregistres.json"))
     print(f"{len(nouveaux)} nouveau(x) reel(s), {total} enregistrements au total → {dossier}")
     if erreur:

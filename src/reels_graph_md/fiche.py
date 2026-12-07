@@ -84,8 +84,9 @@ def construire(
     transcript_captions: str = "",
     source_transcript: str = "",
     chemin_video: str | None = None,
+    groupes: list[str] | tuple[str, ...] = (),
 ) -> str:
-    """Rend la fiche complète en Markdown."""
+    """Rend la fiche complète en Markdown. `groupes` : collections où le reel est rangé, en tags Obsidian."""
     legende = (meta.get("description") or "").strip()
     titre = (meta.get("title") or identifiant).strip().replace("\n", " ")[:120]
     auteur = meta.get("uploader") or meta.get("channel") or meta.get("uploader_id") or ""
@@ -100,12 +101,16 @@ def construire(
     duree = round(float(duree)) if isinstance(duree, (int, float)) else ""
 
     fiabilite = evaluer_fiabilite(transcript, legende)
+    # Un tag Obsidian n'a pas d'espace : « Pour plus tard » devient #pour-plus-tard.
+    tags = [re.sub(r"[^\w/-]+", "-", g.strip().lower()).strip("-") for g in groupes]
 
     entete = "\n".join(
         [
             "---",
             f"source: {_yaml(url)}",
             f"plateforme: {_yaml(plateforme)}",
+            f"groupes: {_yaml(list(groupes))}",
+            f"tags: {_yaml(tags)}",
             f"auteur: {_yaml(auteur)}",
             f"compte_url: {_yaml(meta.get('uploader_url') or meta.get('channel_url') or '')}",
             f"date_publication: {_yaml(date_pub)}",

@@ -61,6 +61,7 @@ def _traiter(
     carnet: Journal,
     cookies: str | None,
     langue: str,
+    groupes: list[str] | tuple[str, ...] = (),
 ) -> dict:
     """Traite un reel de bout en bout. Lève en cas d'échec, le journal tranche."""
     nom = liens.identifiant(url)
@@ -109,6 +110,7 @@ def _traiter(
                 meta=meta,
                 transcript="",
                 source_transcript=f"aucune ({raison})",
+                groupes=groupes,
             )
             fiche.ecrire(dossiers["fiches"], nom, contenu)
             return {
@@ -163,6 +165,7 @@ def _traiter(
             transcript_captions=captions,
             source_transcript=" + ".join(sources),
             chemin_video=f"reels/{video.name}",
+            groupes=groupes,
         )
         fiche.ecrire(dossiers["fiches"], nom, contenu)
 
@@ -187,6 +190,7 @@ def traiter_lot(
     langue: str,
     pause: float,
     lire_inbox: bool,
+    groupes: dict[str, list[str]] | None = None,
 ) -> int:
     """Télécharge, transcrit et écrit les fiches de `a_faire`. Code de sortie de la commande."""
     ytdlp.verifier_outils()
@@ -203,7 +207,7 @@ def traiter_lot(
     for numero, url in enumerate(a_faire, 1):
         log(f"[{numero}/{len(a_faire)}] {url}")
         try:
-            details = _traiter(url, dossiers, carnet, cookies, langue)
+            details = _traiter(url, dossiers, carnet, cookies, langue, (groupes or {}).get(url, ()))
             consecutifs = 0
             if details.get("impossible"):
                 carnet.impossible(url, f"{details['genre']} — {details['impossible']}")

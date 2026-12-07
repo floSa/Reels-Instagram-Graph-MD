@@ -53,6 +53,7 @@ vault Obsidian lui-même ; le seul état structuré est `journal.json`.
 | [`mailler.py`](src/reels_graph_md/mailler.py) | Notes de thème et d'entité — commande `reels-mailler` |
 | [`verifier.py`](src/reels_graph_md/verifier.py) | Audit et réparation du vault — commande `reels-verifier` |
 | [`recolte.py`](src/reels_graph_md/recolte.py) | URL des reels enregistrés + collections, en direct, hebdomadaire — commande `reels-urls` |
+| [`facebook.py`](src/reels_graph_md/facebook.py) | Enregistrés Facebook et leurs collections nommées (page `/saved/` + GraphQL) |
 | [`live.py`](src/reels_graph_md/live.py) | Lecture des enregistrements Instagram avec la session Firefox |
 | [`sync.py`](src/reels_graph_md/sync.py) | **Point d'entrée d'un vault thématique** : lit la collection, reprend l'existant, traite le manquant — commande `reels-sync` |
 | [`meta.py`](src/reels_graph_md/meta.py) | Lecture des collections d'enregistrés dans l'export Meta (dossier ou zip) |
@@ -169,15 +170,18 @@ est utile avant tout autre travail sur GPU.
 ## Récolte hebdomadaire des URL et de leurs collections (le point de départ)
 
 ```bash
-uv run reels-urls --dossier ~/Documents/Enregistres-Instagram          # nouveautés (1 requête)
-uv run reels-urls --dossier ~/Documents/Enregistres-Instagram --tout   # tout relire
+uv run reels-urls --dossier ~/Documents/Enregistres-Reels          # nouveautés
+uv run reels-urls --dossier ~/Documents/Enregistres-Reels --tout   # Instagram : tout relire
 ```
 
-Lit les enregistrements Instagram **en direct** avec la session Firefox. Chaque
-reel arrive avec les identifiants de ses collections (`saved_collection_ids`) :
-l'export Meta de ce compte ne les contient pas. Écrit `enregistres.csv`,
-`enregistres.json`, `nouveaux.md`. Le nom d'une collection se déclare une fois
-dans `collections.json` du dossier (`{"1314520064713215": "politique"}`).
+Lit les enregistrements **Instagram puis Facebook en direct**, avec la session
+Firefox (être connecté aux deux dans Firefox ; `--sans-facebook` pour s'en passer).
+Chaque reel arrive avec les identifiants de ses collections : l'export Meta de ce
+compte ne les contient pas. Écrit `enregistres.csv`, `enregistres.json`,
+`nouveaux.md`. Les noms des collections Facebook s'écrivent seuls dans
+`collections.json` ; ceux d'Instagram s'y déclarent une fois à la main
+(`{"1314520064713215": "Politique"}`) : aucune route web ne les donne.
+Facebook est relu en entier à chaque passage (~40 requêtes, [`facebook.py`](src/reels_graph_md/facebook.py)).
 
 La tâche Windows `Reels-Urls-Hebdo` (lundi 09:00, `scripts/recolte-hebdo.sh`) la lance
 seule ; le journal est `recolte.log` dans le dossier. Elle ne tourne que Windows
@@ -186,9 +190,13 @@ commande s'arrête sans insister.
 
 ## Vault thématique (le chemin simple)
 
-Un vault par thème, alimenté par une **collection d'enregistrés** (ex. « politique »).
+Un vault alimenté par une **collection d'enregistrés** (ex. « Politique »). Depuis la
+récolte, la collection est cherchée par son nom sur les deux plateformes, et chaque
+fiche porte tous les groupes du reel en tags Obsidian (`groupes:` / `tags:`) :
 
 ```bash
+uv run reels-sync --vault ~/Documents/Vault-Reels --collection Politique     --recolte ~/Documents/Enregistres-Reels --cookies firefox
+
 # premier lancement : tout est mémorisé dans <vault>/theme.json
 uv run reels-sync --vault ~/Documents/Vault-Politique \
     --collection politique --export ~/reels-exports \
@@ -257,7 +265,7 @@ Codes de sortie de `reels-ingest` : `0` terminé, `2` fichier d'export introuvab
 uv run pytest
 ```
 
-**151 tests** sur les fonctions pures : extraction et normalisation des liens,
+**162 tests** sur les fonctions pures : extraction et normalisation des liens,
 déduplication native, audit et réparation du vault, boîte de réception,
 échappement YAML, évaluation de fiabilité, maillage et son idempotence. Les étapes
 réseau ne sont pas testées automatiquement — voir

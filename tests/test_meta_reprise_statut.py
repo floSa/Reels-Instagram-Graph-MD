@@ -364,7 +364,7 @@ class TestRecolte:
             raise live.ErreurLive("429", [{"url": "https://instagram.com/reel/AAA", "collections": ["11"], "auteur": "x", "legende": ""}])
 
         nouveaux, erreur = recolte.recolter(tmp_path, lire=lire)
-        assert nouveaux == ["https://instagram.com/reel/AAA"] and erreur == "429"
+        assert nouveaux == ["https://instagram.com/reel/AAA"] and erreur == "Instagram : 429"
 
     def test_lecture_complete_interrompue_reprend_a_sa_derniere_page(self, tmp_path, monkeypatch):
         from reels_graph_md import live, recolte
