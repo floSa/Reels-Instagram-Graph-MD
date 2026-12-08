@@ -166,15 +166,11 @@ def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: st
 
 def poser_liens(f: dict) -> bool:
     """Ajoute (ou remplace) la section `## Liens` de la fiche. True si modifiée."""
-    if not f["themes"] and not f["entites"]:
+    if not f["themes"]:
         return False
 
-    bloc = [MARQUEUR, ""]
-    if f["themes"]:
-        bloc.append("Thèmes : " + " ".join(f"[[{t}]]" for t in f["themes"]))
-    if f["entites"]:
-        bloc.append("Entités : " + " ".join(f"[[{e}]]" for e in f["entites"]))
-    nouveau = "\n".join(bloc) + "\n\n"
+    # Seuls les thèmes regroupent : pas de page par personne ou média, voulu par l'utilisateur.
+    nouveau = f"{MARQUEUR}\n\nThèmes : " + " ".join(f"[[{t}]]" for t in f["themes"]) + "\n\n"
 
     # Idempotence : on retire la section précédente, où qu'elle soit, avant de la reposer.
     # Elle va sous le résumé, avant le corps : en fin de fiche, après le transcript, personne ne la voit.
@@ -194,28 +190,23 @@ def poser_liens(f: dict) -> bool:
     return True
 
 
-def mailler(vault: Path) -> tuple[int, int, int, int, int]:
-    """Génère les notes de thème et d'entité et pose les liens.
+def mailler(vault: Path) -> tuple[int, int, int, int]:
+    """Génère les notes de thème et pose les liens.
 
-    Retourne (fiches lues, thèmes, entités, fiches modifiées, fiches sans métadonnées).
+    Retourne (fiches lues, thèmes, fiches modifiées, fiches sans thème).
     """
     fiches = collecter(vault / "fiches")
     par_theme: dict[str, list[dict]] = defaultdict(list)
-    par_entite: dict[str, list[dict]] = defaultdict(list)
     for f in fiches:
         for theme in f["themes"]:
             par_theme[theme].append(f)
-        for entite in f["entites"]:
-            par_entite[entite].append(f)
 
     for libelle, groupe in par_theme.items():
         ecrire_note_index(vault / "themes", libelle, groupe, "theme")
-    for libelle, groupe in par_entite.items():
-        ecrire_note_index(vault / "entites", libelle, groupe, "entite")
 
     modifiees = sum(1 for f in fiches if poser_liens(f))
-    sans_metadonnees = sum(1 for f in fiches if not f["themes"] and not f["entites"])
-    return len(fiches), len(par_theme), len(par_entite), modifiees, sans_metadonnees
+    sans_theme = sum(1 for f in fiches if not f["themes"])
+    return len(fiches), len(par_theme), modifiees, sans_theme
 
 
 def main() -> int:
@@ -236,15 +227,12 @@ def main() -> int:
         print(f"Aucune fiche dans {dossier_fiches}.", file=sys.stderr)
         return 2
 
-    lues, themes, entites, modifiees, sans_metadonnees = mailler(vault)
+    lues, themes, modifiees, sans_theme = mailler(vault)
     print(f"{lues} fiches lues.")
-    print(f"{themes} thèmes, {entites} entités.")
+    print(f"{themes} thèmes.")
     print(f"{modifiees} fiches mises à jour.")
-    if sans_metadonnees:
-        print(
-            f"{sans_metadonnees} fiches sans thème ni entité — "
-            "elles n'ont pas encore été enrichies (étape 8)."
-        )
+    if sans_theme:
+        print(f"{sans_theme} fiches sans thème — elles n'ont pas encore été enrichies (étape 8).")
     return 0
 
 if __name__ == "__main__":

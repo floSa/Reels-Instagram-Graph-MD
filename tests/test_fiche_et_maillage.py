@@ -103,7 +103,8 @@ class TestMaillage:
         assert mailler.poser_liens(f) is True
         texte = f["chemin"].read_text(encoding="utf-8")
         assert "[[politique]]" in texte
-        assert "[[Assemblée nationale]]" in texte
+        # Pas de page par entité : seul le thème regroupe.
+        assert "[[Assemblée nationale]]" not in texte
 
     def test_idempotent(self, tmp_path):
         vault, dossier = self._vault(tmp_path, '["politique"]', "[]")

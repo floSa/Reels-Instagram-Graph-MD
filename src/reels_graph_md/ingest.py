@@ -41,7 +41,6 @@ def _preparer_vault(racine: Path) -> dict[str, Path]:
         "fiches": racine / "fiches",
         "reels": racine / "reels",
         "themes": racine / "themes",
-        "entites": racine / "entites",
         "temp": racine / ".temp",
     }
     for chemin in dossiers.values():

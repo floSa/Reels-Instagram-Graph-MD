@@ -8,7 +8,13 @@ requires-python = ">=3.12"
 # ffmpeg) et par le moteur de transcription de `watch`, lui-même en stdlib pure.
 dependencies = []
 
+[project.optional-dependencies]
+# OCR du texte incrusté (reels-ocr) : seule étape qui demande des paquets Python.
+# Sur une machine NVIDIA, remplacer onnxruntime par onnxruntime-gpu.
+ocr = ["rapidocr>=3", "onnxruntime>=1.17"]
+
 [project.scripts]
+reels-ocr = "reels_graph_md.ocr:main"
 reels-ingest = "reels_graph_md.ingest:main"
 reels-mailler = "reels_graph_md.mailler:main"
 reels-verifier = "reels_graph_md.verifier:main"
