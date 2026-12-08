@@ -39,7 +39,7 @@ import re
 import sys
 from pathlib import Path
 
-from .fiche import MARQUEUR_SYNTHESE, _yaml, etiquette
+from .fiche import MARQUEUR_SYNTHESE, _yaml, etiquette, ranger, trouver
 
 RIEN = "*(rien d'exploitable)*"
 
@@ -177,13 +177,13 @@ def main() -> int:
         print(f"JSON illisible : {exc}", file=sys.stderr)
         return 2
 
-    dossier = Path(args.vault).expanduser() / "fiches"
+    vault = Path(args.vault).expanduser()
     problemes: list[str] = []
     a_ecrire: list[tuple[Path, dict]] = []
 
     for identifiant, donnees in lot.items():
-        chemin = dossier / f"{identifiant}.md"
-        if not chemin.exists():
+        chemin = trouver(vault, identifiant)
+        if chemin is None:
             problemes.append(f"{identifiant} : fiche introuvable")
             continue
         try:
@@ -205,6 +205,7 @@ def main() -> int:
 
     for chemin, donnees in a_ecrire:
         appliquer(chemin, donnees)
+        ranger(vault, chemin)
 
     themes = sorted({t for d in lot.values() for t in d.get("themes") or []})
     entites = sorted({e["nom"] for d in lot.values() for e in d.get("entites") or []})

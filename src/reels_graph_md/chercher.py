@@ -19,6 +19,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from .fiche import lister
+
 from reels_graph_md.index import DOMAINES, ouvrir, reels_du_domaine
 
 ORDRE_ORIGINE = {"affirmation": 0, "parole": 1, "synthese": 2, "legende": 3}
@@ -74,7 +76,7 @@ def main() -> int:
     args = parseur.parse_args()
 
     vault = Path(args.vault).expanduser()
-    if not (vault / "fiches").is_dir():
+    if not lister(vault):
         print(f"Aucun dossier de fiches dans {vault}.", file=sys.stderr)
         return 2
 

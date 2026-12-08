@@ -111,6 +111,7 @@ def construire(
     entete = "\n".join(
         [
             "---",
+            f"id: {_yaml(identifiant)}",
             f"source: {_yaml(url)}",
             f"plateforme: {_yaml(plateforme)}",
             f"groupes: {_yaml(list(groupes))}",
@@ -190,3 +191,55 @@ def ecrire(dossier: Path, identifiant: str, contenu: str) -> Path:
     chemin = dossier / f"{identifiant}.md"
     chemin.write_text(contenu, encoding="utf-8")
     return chemin
+
+
+# Rangement : une fiche arrive dans `fiches/` sous son identifiant ; une fois
+# enrichie, elle va dans le dossier de son thème principal, nommée par son titre.
+# L'identifiant reste dans le frontmatter (`id:`) : c'est par lui qu'on la retrouve.
+
+def identifiant_de(chemin: Path, texte: str | None = None) -> str:
+    texte = chemin.read_text(encoding="utf-8", errors="ignore") if texte is None else texte
+    m = re.search(r'^id: "([^"]+)"$', texte, re.MULTILINE)
+    return m.group(1) if m else chemin.stem
+
+
+def lister(vault: Path) -> list[Path]:
+    """Toutes les fiches de reel : `fiches/` et les dossiers de thème (pas les pages de thème)."""
+    trouvees = []
+    for chemin in sorted(vault.glob("*/*.md")):
+        dossier = chemin.parent.name
+        if dossier.startswith(".") or dossier == "reels":
+            continue
+        if dossier == "fiches":  # boîte d'arrivée : tout y est fiche
+            trouvees.append(chemin)
+            continue
+        with chemin.open(encoding="utf-8", errors="ignore") as f:
+            if re.search(r"^source: ", f.read(600), re.MULTILINE):
+                trouvees.append(chemin)
+    return trouvees
+
+
+def trouver(vault: Path, identifiant: str) -> Path | None:
+    chemin = vault / "fiches" / f"{identifiant}.md"
+    if chemin.exists():
+        return chemin
+    return next((c for c in lister(vault) if identifiant_de(c) == identifiant), None)
+
+
+def ranger(vault: Path, chemin: Path) -> Path:
+    """Déplace une fiche enrichie dans <thème principal>/<titre>.md. Renvoie le nouveau chemin."""
+    from .mailler import lire_frontmatter, nom_de_note, titre_de  # import local : mailler importe fiche
+
+    texte = chemin.read_text(encoding="utf-8")
+    themes = lire_frontmatter(texte).get("themes") or []
+    titre = titre_de(texte, "")
+    if not isinstance(themes, list) or not themes or not titre:
+        return chemin
+    cible = vault / nom_de_note(themes[0]) / f"{nom_de_note(titre)}.md"
+    if cible == chemin:
+        return chemin
+    if cible.exists():
+        cible = cible.with_name(f"{cible.stem} ({identifiant_de(chemin, texte)}).md")
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    chemin.rename(cible)
+    return cible

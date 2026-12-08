@@ -24,6 +24,8 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from .fiche import lister
+
 TITRE = "## Texte à l'écran"
 AUCUN = "*(aucun texte à l'écran)*"
 SCORE_MIN = 0.8
@@ -86,7 +88,7 @@ def _ocr_video(video: str, intervalle: float, fils: int) -> list[str]:
 
 def a_traiter(vault: Path) -> list[tuple[Path, str]]:
     travail = []
-    for fiche in sorted((vault / "fiches").glob("*.md")):
+    for fiche in lister(vault):
         texte = fiche.read_text(encoding="utf-8")
         video = re.search(r"^!\[\[(reels/[^\]]+)\]\]$", texte, re.MULTILINE)
         if f"\n{TITRE}\n" not in texte and video and (vault / video.group(1)).exists():

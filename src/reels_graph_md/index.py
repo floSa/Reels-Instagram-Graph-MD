@@ -17,6 +17,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from .fiche import lister
+
 from reels_graph_md.mailler import lire_frontmatter, titre_de
 
 # Un domaine est un ensemble de thèmes du vault. Les thèmes sont émergents : cette
@@ -141,7 +143,7 @@ def construire_index(vault: Path) -> Path:
     con = sqlite3.connect(base)
     con.executescript(SCHEMA)
 
-    for chemin in sorted((vault / "fiches").glob("*.md")):
+    for chemin in lister(vault):
         f = lire_fiche(chemin)
         i = f["id"]
         con.execute(
@@ -169,7 +171,7 @@ def construire_index(vault: Path) -> Path:
 def ouvrir(vault: Path) -> sqlite3.Connection:
     """Ouvre l'index, le reconstruit s'il manque ou si une fiche est plus récente."""
     base = vault / "graphe.db"
-    fiches = list((vault / "fiches").glob("*.md"))
+    fiches = lister(vault)
     if not base.exists() or any(f.stat().st_mtime > base.stat().st_mtime for f in fiches):
         construire_index(vault)
     con = sqlite3.connect(base)

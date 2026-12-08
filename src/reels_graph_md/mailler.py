@@ -92,10 +92,10 @@ def titre_de(texte: str, defaut: str) -> str:
     return defaut
 
 
-def collecter(dossier_fiches: Path) -> list[dict]:
-    """Lit toutes les fiches et en extrait ce qui sert au maillage."""
+def collecter(source: Path | list[Path]) -> list[dict]:
+    """Lit les fiches (un dossier, ou une liste de chemins) et en extrait ce qui sert au maillage."""
     fiches = []
-    for chemin in sorted(dossier_fiches.glob("*.md")):
+    for chemin in sorted(source.glob("*.md")) if isinstance(source, Path) else source:
         texte = chemin.read_text(encoding="utf-8", errors="ignore")
         entete = lire_frontmatter(texte)
         fiches.append(
@@ -105,22 +105,10 @@ def collecter(dossier_fiches: Path) -> list[dict]:
                 "titre": titre_de(texte, chemin.stem),
                 "themes": [t for t in _liste(entete.get("themes")) if t],
                 "entites": [e for e in _liste(entete.get("entites")) if e],
-                "video": (re.search(r"^!\[\[(reels/[^\]]+)\]\]$", texte, re.MULTILINE) or [None, ""])[1],
-                "phrase": (re.search(r"^> \[!abstract\] En une phrase\n> (.*)$", texte, re.MULTILINE) or [None, ""])[1],
-                "transcript": _transcript(texte),
-                # Type de chaque entité, lu dans le tableau « Entités citées » : | Personne | Nom |
-                "types": dict((n.strip(), t.strip()) for t, n in re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \|$", texte, re.MULTILINE)),
                 "texte": texte,
             }
         )
     return fiches
-
-
-def _transcript(texte: str) -> str:
-    """Corps de la section `## Transcript`, vide si la fiche n'a pas de parole exploitable."""
-    m = re.search(r"^## Transcript\n(.*?)(?=^## |\Z)", texte, re.MULTILINE | re.DOTALL)
-    corps = m.group(1).strip() if m else ""
-    return "" if not corps or corps.startswith("*(") else corps
 
 
 def _liste(valeur: object) -> list[str]:
@@ -132,7 +120,7 @@ def _liste(valeur: object) -> list[str]:
 
 
 def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: str) -> Path:
-    """Une note qui liste tous les reels portant ce thème / citant cette entité."""
+    """La page d'un thème, dans le dossier du thème : les liens vers tous ses reels."""
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = dossier / f"{nom_de_note(libelle)}.md"
 
@@ -145,20 +133,11 @@ def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: st
         "",
         f"# {libelle}",
         "",
+        f"{len(fiches)} reel{'s' if len(fiches) > 1 else ''}.",
+        "",
     ]
-    types = sorted({f["types"][libelle] for f in fiches if f["types"].get(libelle, "Type") != "Type"})
-    nature = f"{' / '.join(types)} — " if genre == "entite" and types else ""
-    lignes += [f"{nature}{len(fiches)} reel{'s' if len(fiches) > 1 else ''}.", ""]
-    # Chaque reel avec sa vidéo et son résumé : la page se regarde, pas seulement une liste de liens.
     for f in sorted(fiches, key=lambda f: f["titre"].lower()):
-        lignes += [f"## [[{f['id']}|{f['titre']}]]", ""]
-        if f["video"]:
-            lignes += [f"![[{f['video']}]]", ""]
-        if f["phrase"]:
-            lignes += [f["phrase"], ""]
-        if f["transcript"]:
-            # Repliée : la page reste lisible, la transcription est à un clic (et cherchable).
-            lignes += ["> [!quote]- Transcription"] + [f"> {l}" for l in f["transcript"].splitlines()] + [""]
+        lignes.append(f"- [[{f['id']}|{f['titre']}]]")
 
     chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     return chemin
@@ -195,14 +174,22 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
 
     Retourne (fiches lues, thèmes, fiches modifiées, fiches sans thème).
     """
-    fiches = collecter(vault / "fiches")
+    from .fiche import lister  # import local : fiche importe mailler pour ranger
+
+    fiches = collecter(lister(vault))
     par_theme: dict[str, list[dict]] = defaultdict(list)
     for f in fiches:
         for theme in f["themes"]:
             par_theme[theme].append(f)
 
+    # Un dossier par thème, avec sa page de liens ; on retire celles des thèmes disparus.
+    attendues = {nom_de_note(t) for t in par_theme}
+    for page in vault.glob("*/*.md"):
+        if page.stem == page.parent.name and page.stem not in attendues \
+                and '\ntype: "theme"' in page.read_text(encoding="utf-8", errors="ignore")[:200]:
+            page.unlink()
     for libelle, groupe in par_theme.items():
-        ecrire_note_index(vault / "themes", libelle, groupe, "theme")
+        ecrire_note_index(vault / nom_de_note(libelle), libelle, groupe, "theme")
 
     modifiees = sum(1 for f in fiches if poser_liens(f))
     sans_theme = sum(1 for f in fiches if not f["themes"])
@@ -217,14 +204,11 @@ def main() -> int:
     parseur.add_argument("--vault", default=str(Path.home() / "Vault"))
     args = parseur.parse_args()
 
-    vault = Path(args.vault).expanduser()
-    dossier_fiches = vault / "fiches"
-    if not dossier_fiches.is_dir():
-        print(f"Aucun dossier de fiches dans {vault}.", file=sys.stderr)
-        return 2
+    from .fiche import lister
 
-    if not any(dossier_fiches.glob("*.md")):
-        print(f"Aucune fiche dans {dossier_fiches}.", file=sys.stderr)
+    vault = Path(args.vault).expanduser()
+    if not lister(vault):
+        print(f"Aucune fiche dans {vault}.", file=sys.stderr)
         return 2
 
     lues, themes, modifiees, sans_theme = mailler(vault)

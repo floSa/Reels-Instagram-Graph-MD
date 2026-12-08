@@ -20,6 +20,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .fiche import identifiant_de, lister
 from .journal import Journal
 from .mailler import lire_frontmatter
 
@@ -44,7 +45,8 @@ def auditer(vault: Path) -> dict[str, list[str]]:
     décision distincte, prise par l'appelant.
     """
     carnet = Journal(vault / "journal.json")
-    dossier_fiches = vault / "fiches"
+    # Le journal connaît une fiche par « <id>.md » ; rangée, elle porte son titre : on compare par id.
+    presentes = {f"{identifiant_de(c)}.md": c for c in lister(vault)}
     dossier_reels = vault / "reels"
 
     resultats: dict[str, list[str]] = {cle: [] for cle in CATEGORIES}
@@ -66,7 +68,7 @@ def auditer(vault: Path) -> dict[str, list[str]]:
         nom_fiche = entree.get("fiche")
         if nom_fiche:
             fiches_attendues.add(nom_fiche)
-            if not (dossier_fiches / nom_fiche).exists():
+            if nom_fiche not in presentes:
                 resultats["fiche_manquante"].append(url)
 
         chemin_video = entree.get("video")
@@ -75,10 +77,10 @@ def auditer(vault: Path) -> dict[str, list[str]]:
             if not (vault / chemin_video).exists():
                 resultats["video_manquante"].append(url)
 
-    if dossier_fiches.is_dir():
-        for chemin in sorted(dossier_fiches.glob("*.md")):
-            if chemin.name not in fiches_attendues:
-                resultats["fiche_orpheline"].append(chemin.name)
+    if presentes:
+        for nom, chemin in sorted(presentes.items()):
+            if nom not in fiches_attendues:
+                resultats["fiche_orpheline"].append(nom)
             entete = lire_frontmatter(chemin.read_text(encoding="utf-8", errors="ignore"))
             if not entete.get("themes") and not entete.get("entites"):
                 resultats["a_enrichir"].append(chemin.name)

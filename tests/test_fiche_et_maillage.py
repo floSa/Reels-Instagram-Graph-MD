@@ -136,19 +136,28 @@ class TestMaillage:
         chemin = mailler.ecrire_note_index(vault / "themes", "politique", fiches, "theme")
         assert "[[insta_A|Le titre A]]" in chemin.read_text(encoding="utf-8")
 
-    def test_note_index_montre_video_resume_et_type(self, tmp_path):
-        vault, dossier = self._vault(tmp_path, "[]", '["Gor"]')
+
+class TestRangement:
+    def _fiche(self, tmp_path):
+        dossier = tmp_path / "fiches"
+        dossier.mkdir()
         chemin = dossier / "insta_A.md"
-        chemin.write_text(chemin.read_text(encoding="utf-8")
-                          + "\n![[reels/insta_A.mp4]]\n\n> [!abstract] En une phrase\n> Gor est relaxé.\n"
-                          + "\n| Type | Nom |\n|---|---|\n| Personne | Gor |\n"
-                          + "\n## Transcript\n\n[00:00] Je suis innocent\n", encoding="utf-8")
-        note = mailler.ecrire_note_index(vault / "entites", "Gor", mailler.collecter(dossier), "entite")
-        texte = note.read_text(encoding="utf-8")
-        assert "![[reels/insta_A.mp4]]" in texte
-        assert "Gor est relaxé." in texte
-        assert "Personne — 1 reel." in texte
-        assert "> [!quote]- Transcription\n> [00:00] Je suis innocent" in texte
+        chemin.write_text('---\nid: "insta_A"\nsource: "u"\nthemes: ["violences policières", "justice"]\n---\n\n'
+                          "# Gor relaxé grâce aux vidéos\n", encoding="utf-8")
+        return chemin
+
+    def test_range_dans_le_dossier_du_theme_principal_sous_son_titre(self, tmp_path):
+        rangee = fiche.ranger(tmp_path, self._fiche(tmp_path))
+        assert rangee == tmp_path / "violences policières" / "Gor relaxé grâce aux vidéos.md"
+        assert fiche.trouver(tmp_path, "insta_A") == rangee
+        assert fiche.lister(tmp_path) == [rangee]
+
+    def test_mailler_pose_une_page_de_liens_par_dossier_de_theme(self, tmp_path):
+        fiche.ranger(tmp_path, self._fiche(tmp_path))
+        mailler.mailler(tmp_path)
+        page = tmp_path / "justice" / "justice.md"
+        assert "[[Gor relaxé grâce aux vidéos|Gor relaxé grâce aux vidéos]]" in page.read_text(encoding="utf-8")
+        assert fiche.lister(tmp_path) == [tmp_path / "violences policières" / "Gor relaxé grâce aux vidéos.md"]
 
 
 class TestDuree:

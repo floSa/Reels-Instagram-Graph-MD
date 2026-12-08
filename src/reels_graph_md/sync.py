@@ -29,6 +29,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from .fiche import lister
+
 from . import index, ingest, liens, live, reprise, ytdlp
 from .ingest import log
 from .journal import Journal
@@ -260,7 +262,7 @@ def main() -> int:
     elif not a_faire:
         log("Rien à télécharger : tout ce que la collection désigne est déjà traité.")
 
-    if any((vault / "fiches").glob("*.md")):
+    if lister(vault):
         mailler(vault)
         index.construire_index(vault)
 
