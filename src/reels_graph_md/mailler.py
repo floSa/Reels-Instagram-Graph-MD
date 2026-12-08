@@ -105,6 +105,7 @@ def collecter(source: Path | list[Path]) -> list[dict]:
                 "titre": titre_de(texte, chemin.stem),
                 "themes": [t for t in _liste(entete.get("themes")) if t],
                 "entites": [e for e in _liste(entete.get("entites")) if e],
+                "groupes": [g for g in _liste(entete.get("groupes")) if g],
                 "texte": texte,
             }
         )
@@ -174,22 +175,38 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
 
     Retourne (fiches lues, thèmes, fiches modifiées, fiches sans thème).
     """
-    from .fiche import lister  # import local : fiche importe mailler pour ranger
+    from .fiche import groupe_principal, lister  # import local : fiche importe mailler pour ranger
 
     fiches = collecter(lister(vault))
-    par_theme: dict[str, list[dict]] = defaultdict(list)
+    # Arborescence <groupe>/<thème>/ : le groupe (la collection, ex. Politique) contient ses thèmes.
+    par_theme: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for f in fiches:
         for theme in f["themes"]:
-            par_theme[theme].append(f)
+            par_theme[(groupe_principal(f["groupes"]), theme)].append(f)
 
-    # Un dossier par thème, avec sa page de liens ; on retire celles des thèmes disparus.
-    attendues = {nom_de_note(t) for t in par_theme}
-    for page in vault.glob("*/*.md"):
-        if page.stem == page.parent.name and page.stem not in attendues \
-                and '\ntype: "theme"' in page.read_text(encoding="utf-8", errors="ignore")[:200]:
+    pages = set()
+    for (groupe, libelle), membres in par_theme.items():
+        dossier = (vault / nom_de_note(groupe) if groupe else vault) / nom_de_note(libelle)
+        pages.add(ecrire_note_index(dossier, libelle, membres, "theme"))
+    for groupe in {g for g, _ in par_theme if g}:
+        themes = sorted((t, len(m)) for (g, t), m in par_theme.items() if g == groupe)
+        page = vault / nom_de_note(groupe) / f"{nom_de_note(groupe)}.md"
+        page.write_text(
+            f'---\ntype: "groupe"\nlibelle: "{groupe}"\n---\n\n# {groupe}\n\n{len(themes)} thèmes.\n\n'
+            + "".join(f"- [[{nom_de_note(t)}|{t}]] ({n})\n" for t, n in themes),
+            encoding="utf-8",
+        )
+        pages.add(page)
+
+    # Pages de liens des thèmes disparus ou déplacés, puis dossiers restés vides.
+    for page in vault.rglob("*.md"):
+        tete = page.read_text(encoding="utf-8", errors="ignore")[:200]
+        if page.stem == page.parent.name and page not in pages and re.search(r'^type: "(theme|groupe)"', tete, re.M):
             page.unlink()
-    for libelle, groupe in par_theme.items():
-        ecrire_note_index(vault / nom_de_note(libelle), libelle, groupe, "theme")
+    for dossier in sorted((d for d in vault.rglob("*") if d.is_dir()), key=lambda d: -len(d.parts)):
+        if not dossier.relative_to(vault).parts[0].startswith(".") and dossier.name not in ("fiches", "reels") \
+                and not any(dossier.iterdir()):
+            dossier.rmdir()
 
     modifiees = sum(1 for f in fiches if poser_liens(f))
     sans_theme = sum(1 for f in fiches if not f["themes"])

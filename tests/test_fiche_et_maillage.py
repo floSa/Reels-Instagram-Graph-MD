@@ -159,6 +159,18 @@ class TestRangement:
         assert "[[Gor relaxé grâce aux vidéos|Gor relaxé grâce aux vidéos]]" in page.read_text(encoding="utf-8")
         assert fiche.lister(tmp_path) == [tmp_path / "violences policières" / "Gor relaxé grâce aux vidéos.md"]
 
+    def test_groupe_au_dessus_des_themes(self, tmp_path):
+        chemin = self._fiche(tmp_path)
+        chemin.write_text(chemin.read_text(encoding="utf-8").replace("themes:", 'groupes: ["Politique"]\nthemes:'),
+                          encoding="utf-8")
+        rangee = fiche.ranger(tmp_path, chemin)
+        assert rangee == tmp_path / "Politique" / "violences policières" / "Gor relaxé grâce aux vidéos.md"
+        mailler.mailler(tmp_path)
+        assert (tmp_path / "Politique" / "justice" / "justice.md").exists()
+        groupe = (tmp_path / "Politique" / "Politique.md").read_text(encoding="utf-8")
+        assert "[[justice|justice]] (1)" in groupe and "[[violences policières|violences policières]] (1)" in groupe
+        assert fiche.lister(tmp_path) == [rangee]
+
 
 class TestDuree:
     def test_arrondie_a_la_seconde(self):

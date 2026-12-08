@@ -204,19 +204,24 @@ def identifiant_de(chemin: Path, texte: str | None = None) -> str:
 
 
 def lister(vault: Path) -> list[Path]:
-    """Toutes les fiches de reel : `fiches/` et les dossiers de thème (pas les pages de thème)."""
+    """Toutes les fiches de reel : `fiches/` et l'arborescence groupe/thème (pas les pages de liens)."""
     trouvees = []
-    for chemin in sorted(vault.glob("*/*.md")):
-        dossier = chemin.parent.name
-        if dossier.startswith(".") or dossier == "reels":
+    for chemin in sorted(vault.rglob("*.md")):
+        racine = chemin.relative_to(vault).parts[0]
+        if len(chemin.relative_to(vault).parts) == 1 or racine.startswith(".") or racine == "reels":
             continue
-        if dossier == "fiches":  # boîte d'arrivée : tout y est fiche
+        if racine == "fiches":  # boîte d'arrivée : tout y est fiche
             trouvees.append(chemin)
             continue
         with chemin.open(encoding="utf-8", errors="ignore") as f:
             if re.search(r"^source: ", f.read(600), re.MULTILINE):
                 trouvees.append(chemin)
     return trouvees
+
+
+def groupe_principal(groupes: list[str]) -> str:
+    """Le premier groupe nommé : une collection jamais nommée n'a pour nom que son identifiant numérique."""
+    return next((g for g in groupes if not g.isdigit()), groupes[0] if groupes else "")
 
 
 def trouver(vault: Path, identifiant: str) -> Path | None:
@@ -227,15 +232,18 @@ def trouver(vault: Path, identifiant: str) -> Path | None:
 
 
 def ranger(vault: Path, chemin: Path) -> Path:
-    """Déplace une fiche enrichie dans <thème principal>/<titre>.md. Renvoie le nouveau chemin."""
+    """Déplace une fiche enrichie dans <groupe>/<thème principal>/<titre>.md. Renvoie le nouveau chemin."""
     from .mailler import lire_frontmatter, nom_de_note, titre_de  # import local : mailler importe fiche
 
     texte = chemin.read_text(encoding="utf-8")
-    themes = lire_frontmatter(texte).get("themes") or []
+    entete = lire_frontmatter(texte)
+    themes, groupes = entete.get("themes") or [], entete.get("groupes") or []
     titre = titre_de(texte, "")
     if not isinstance(themes, list) or not themes or not titre:
         return chemin
-    cible = vault / nom_de_note(themes[0]) / f"{nom_de_note(titre)}.md"
+    groupe = groupe_principal(groupes) if isinstance(groupes, list) else ""
+    dossier = vault / nom_de_note(groupe) if groupe else vault
+    cible = dossier / nom_de_note(themes[0]) / f"{nom_de_note(titre)}.md"
     if cible == chemin:
         return chemin
     if cible.exists():
