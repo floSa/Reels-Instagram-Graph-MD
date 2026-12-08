@@ -107,12 +107,20 @@ def collecter(dossier_fiches: Path) -> list[dict]:
                 "entites": [e for e in _liste(entete.get("entites")) if e],
                 "video": (re.search(r"^!\[\[(reels/[^\]]+)\]\]$", texte, re.MULTILINE) or [None, ""])[1],
                 "phrase": (re.search(r"^> \[!abstract\] En une phrase\n> (.*)$", texte, re.MULTILINE) or [None, ""])[1],
+                "transcript": _transcript(texte),
                 # Type de chaque entité, lu dans le tableau « Entités citées » : | Personne | Nom |
                 "types": dict((n.strip(), t.strip()) for t, n in re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \|$", texte, re.MULTILINE)),
                 "texte": texte,
             }
         )
     return fiches
+
+
+def _transcript(texte: str) -> str:
+    """Corps de la section `## Transcript`, vide si la fiche n'a pas de parole exploitable."""
+    m = re.search(r"^## Transcript\n(.*?)(?=^## |\Z)", texte, re.MULTILINE | re.DOTALL)
+    corps = m.group(1).strip() if m else ""
+    return "" if not corps or corps.startswith("*(") else corps
 
 
 def _liste(valeur: object) -> list[str]:
@@ -148,6 +156,9 @@ def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: st
             lignes += [f"![[{f['video']}]]", ""]
         if f["phrase"]:
             lignes += [f["phrase"], ""]
+        if f["transcript"]:
+            # Repliée : la page reste lisible, la transcription est à un clic (et cherchable).
+            lignes += ["> [!quote]- Transcription"] + [f"> {l}" for l in f["transcript"].splitlines()] + [""]
 
     chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     return chemin

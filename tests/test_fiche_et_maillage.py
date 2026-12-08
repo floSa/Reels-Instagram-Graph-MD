@@ -140,12 +140,14 @@ class TestMaillage:
         chemin = dossier / "insta_A.md"
         chemin.write_text(chemin.read_text(encoding="utf-8")
                           + "\n![[reels/insta_A.mp4]]\n\n> [!abstract] En une phrase\n> Gor est relaxé.\n"
-                          + "\n| Type | Nom |\n|---|---|\n| Personne | Gor |\n", encoding="utf-8")
+                          + "\n| Type | Nom |\n|---|---|\n| Personne | Gor |\n"
+                          + "\n## Transcript\n\n[00:00] Je suis innocent\n", encoding="utf-8")
         note = mailler.ecrire_note_index(vault / "entites", "Gor", mailler.collecter(dossier), "entite")
         texte = note.read_text(encoding="utf-8")
         assert "![[reels/insta_A.mp4]]" in texte
         assert "Gor est relaxé." in texte
         assert "Personne — 1 reel." in texte
+        assert "> [!quote]- Transcription\n> [00:00] Je suis innocent" in texte
 
 
 class TestDuree:
