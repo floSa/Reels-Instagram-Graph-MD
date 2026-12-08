@@ -105,6 +105,10 @@ def collecter(dossier_fiches: Path) -> list[dict]:
                 "titre": titre_de(texte, chemin.stem),
                 "themes": [t for t in _liste(entete.get("themes")) if t],
                 "entites": [e for e in _liste(entete.get("entites")) if e],
+                "video": (re.search(r"^!\[\[(reels/[^\]]+)\]\]$", texte, re.MULTILINE) or [None, ""])[1],
+                "phrase": (re.search(r"^> \[!abstract\] En une phrase\n> (.*)$", texte, re.MULTILINE) or [None, ""])[1],
+                # Type de chaque entité, lu dans le tableau « Entités citées » : | Personne | Nom |
+                "types": dict((n.strip(), t.strip()) for t, n in re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \|$", texte, re.MULTILINE)),
                 "texte": texte,
             }
         )
@@ -133,11 +137,17 @@ def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: st
         "",
         f"# {libelle}",
         "",
-        f"{len(fiches)} reel{'s' if len(fiches) > 1 else ''}.",
-        "",
     ]
+    types = sorted({f["types"][libelle] for f in fiches if f["types"].get(libelle, "Type") != "Type"})
+    nature = f"{' / '.join(types)} — " if genre == "entite" and types else ""
+    lignes += [f"{nature}{len(fiches)} reel{'s' if len(fiches) > 1 else ''}.", ""]
+    # Chaque reel avec sa vidéo et son résumé : la page se regarde, pas seulement une liste de liens.
     for f in sorted(fiches, key=lambda f: f["titre"].lower()):
-        lignes.append(f"- [[{f['id']}|{f['titre']}]]")
+        lignes += [f"## [[{f['id']}|{f['titre']}]]", ""]
+        if f["video"]:
+            lignes += [f"![[{f['video']}]]", ""]
+        if f["phrase"]:
+            lignes += [f["phrase"], ""]
 
     chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     return chemin

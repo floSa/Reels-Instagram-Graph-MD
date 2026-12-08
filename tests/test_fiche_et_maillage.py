@@ -135,6 +135,18 @@ class TestMaillage:
         chemin = mailler.ecrire_note_index(vault / "themes", "politique", fiches, "theme")
         assert "[[insta_A|Le titre A]]" in chemin.read_text(encoding="utf-8")
 
+    def test_note_index_montre_video_resume_et_type(self, tmp_path):
+        vault, dossier = self._vault(tmp_path, "[]", '["Gor"]')
+        chemin = dossier / "insta_A.md"
+        chemin.write_text(chemin.read_text(encoding="utf-8")
+                          + "\n![[reels/insta_A.mp4]]\n\n> [!abstract] En une phrase\n> Gor est relaxé.\n"
+                          + "\n| Type | Nom |\n|---|---|\n| Personne | Gor |\n", encoding="utf-8")
+        note = mailler.ecrire_note_index(vault / "entites", "Gor", mailler.collecter(dossier), "entite")
+        texte = note.read_text(encoding="utf-8")
+        assert "![[reels/insta_A.mp4]]" in texte
+        assert "Gor est relaxé." in texte
+        assert "Personne — 1 reel." in texte
+
 
 class TestDuree:
     def test_arrondie_a_la_seconde(self):
