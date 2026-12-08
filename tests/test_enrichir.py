@@ -96,6 +96,11 @@ class TestTitre:
         assert "# Un vrai titre parlant" in t
         assert "# Un titre" not in t
 
+    def test_themes_en_tags_obsidian(self, tmp_path):
+        c = _fiche_brute(tmp_path)
+        enrichir.appliquer(c, {**LOT, "themes": ["violences policières", "maintien de l'ordre"]})
+        assert 'tags: ["violences-policières", "maintien-de-l-ordre"]' in c.read_text(encoding="utf-8")
+
     def test_titre_facultatif(self, tmp_path):
         c = _fiche_brute(tmp_path)
         enrichir.appliquer(c, LOT)

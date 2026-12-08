@@ -113,6 +113,18 @@ class TestMaillage:
         assert mailler.poser_liens(f) is False
         assert f["chemin"].read_text(encoding="utf-8").count(mailler.MARQUEUR) == 1
 
+    def test_liens_sous_le_resume_meme_s_ils_etaient_en_fin(self, tmp_path):
+        vault, dossier = self._vault(tmp_path, '["politique"]', "[]")
+        chemin = dossier / "insta_A.md"
+        chemin.write_text(chemin.read_text(encoding="utf-8")
+                          + "\n## Ce que dit le reel\n\nx\n\n## Liens\n\nThèmes : [[vieux]]\n", encoding="utf-8")
+        f = mailler.collecter(dossier)[0]
+        assert mailler.poser_liens(f) is True
+        texte = chemin.read_text(encoding="utf-8")
+        assert texte.index(mailler.MARQUEUR) < texte.index("## Ce que dit le reel")
+        assert "[[vieux]]" not in texte and texte.count(mailler.MARQUEUR) == 1
+        assert mailler.poser_liens(mailler.collecter(dossier)[0]) is False
+
     def test_ignore_une_fiche_non_enrichie(self, tmp_path):
         vault, dossier = self._vault(tmp_path, "[]", "[]")
         assert mailler.poser_liens(mailler.collecter(dossier)[0]) is False

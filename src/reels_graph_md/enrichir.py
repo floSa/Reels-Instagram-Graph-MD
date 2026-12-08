@@ -39,7 +39,7 @@ import re
 import sys
 from pathlib import Path
 
-from .fiche import MARQUEUR_SYNTHESE, _yaml
+from .fiche import MARQUEUR_SYNTHESE, _yaml, etiquette
 
 RIEN = "*(rien d'exploitable)*"
 
@@ -63,6 +63,17 @@ def _remplacer_liste(texte: str, cle: str, valeurs: list[str]) -> str:
     if not motif.search(texte):
         raise ErreurLot(f"champ « {cle} » introuvable dans le frontmatter")
     return motif.sub(f"{cle}: {_yaml(valeurs)}", texte, count=1)
+
+
+def poser_tags(texte: str, themes: list[str]) -> str:
+    """Tags Obsidian = groupes + thèmes : cliquables dans les propriétés, en tête de note."""
+    groupes = re.search(r"^groupes: (\[.*\])$", texte, re.MULTILINE)
+    libelles = (json.loads(groupes.group(1)) if groupes else []) + themes
+    tags = list(dict.fromkeys(etiquette(t) for t in libelles if etiquette(t)))
+    if re.search(r"^tags: \[.*\]$", texte, re.MULTILINE):
+        return _remplacer_liste(texte, "tags", tags)
+    ligne = f"tags: {_yaml(tags)}\n"
+    return re.sub(r"^themes: ", lambda m: ligne + m.group(0), texte, count=1, flags=re.MULTILINE)
 
 
 def valider(identifiant: str, donnees: dict) -> None:
@@ -104,6 +115,7 @@ def appliquer(chemin: Path, donnees: dict) -> None:
 
     texte = _remplacer_liste(texte, "themes", themes)
     texte = _remplacer_liste(texte, "entites", noms)
+    texte = poser_tags(texte, themes)
     # Une fiche que le traitement automatique n'a pas pu exploiter — vidéo muette,
     # langue non couverte, contenu purement visuel — reçoit un statut distinct
     # plutôt que d'être noyée parmi les fiches enrichies. Elle reste une vraie

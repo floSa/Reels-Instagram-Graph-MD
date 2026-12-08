@@ -24,6 +24,11 @@ SEUIL_MOTS_FIABLE = 25
 SEUIL_MOTS_MINIMAL = 5
 
 
+def etiquette(libelle: str) -> str:
+    """Tag Obsidian : ni espace ni apostrophe. « Maintien de l'ordre » → maintien-de-l-ordre."""
+    return re.sub(r"[^\w/-]+", "-", libelle.strip().lower()).strip("-")
+
+
 def _yaml(valeur) -> str:
     """Sérialise une valeur en YAML sûr.
 
@@ -101,8 +106,7 @@ def construire(
     duree = round(float(duree)) if isinstance(duree, (int, float)) else ""
 
     fiabilite = evaluer_fiabilite(transcript, legende)
-    # Un tag Obsidian n'a pas d'espace : « Pour plus tard » devient #pour-plus-tard.
-    tags = [re.sub(r"[^\w/-]+", "-", g.strip().lower()).strip("-") for g in groupes]
+    tags = [etiquette(g) for g in groupes]
 
     entete = "\n".join(
         [

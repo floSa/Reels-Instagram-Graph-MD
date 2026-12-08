@@ -153,18 +153,20 @@ def poser_liens(f: dict) -> bool:
         bloc.append("Thèmes : " + " ".join(f"[[{t}]]" for t in f["themes"]))
     if f["entites"]:
         bloc.append("Entités : " + " ".join(f"[[{e}]]" for e in f["entites"]))
-    nouveau = "\n".join(bloc) + "\n"
+    nouveau = "\n".join(bloc) + "\n\n"
 
-    texte = f["texte"]
-    position = texte.find(f"\n{MARQUEUR}\n")
+    # Idempotence : on retire la section précédente, où qu'elle soit, avant de la reposer.
+    # Elle va sous le résumé, avant le corps : en fin de fiche, après le transcript, personne ne la voit.
+    ancien = f["texte"]
+    texte = re.sub(rf"^{MARQUEUR}\n.*?(?=^## |\Z)", "", ancien, count=1, flags=re.MULTILINE | re.DOTALL)
+    position = texte.find("\n## ")
     if position != -1:
-        # Idempotence : on remplace la section précédente au lieu d'empiler.
-        ancien = texte[position + 1 :]
-        if ancien == nouveau:
-            return False
-        texte = texte[: position + 1] + nouveau
+        texte = texte[: position + 1] + nouveau + texte[position + 1 :]
     else:
         texte = texte.rstrip() + "\n\n" + nouveau
+    texte = texte.rstrip() + "\n"
+    if texte == ancien:
+        return False
 
     f["chemin"].write_text(texte, encoding="utf-8")
     f["texte"] = texte
