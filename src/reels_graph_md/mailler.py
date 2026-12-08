@@ -144,13 +144,17 @@ def ecrire_note_index(dossier: Path, libelle: str, fiches: list[dict], genre: st
     return chemin
 
 
-def poser_liens(f: dict) -> bool:
-    """Ajoute (ou remplace) la section `## Liens` de la fiche. True si modifiée."""
-    if not f["themes"]:
+def poser_liens(f: dict, avec_page: set[str] | None = None) -> bool:
+    """Ajoute (ou remplace) la section `## Liens` de la fiche. True si modifiée.
+
+    `avec_page` : thèmes qui ont une page ; les autres ne sont pas liés (lien mort), ils restent en tags.
+    """
+    themes = [t for t in f["themes"] if avec_page is None or t in avec_page]
+    if not themes:
         return False
 
     # Seuls les thèmes regroupent : pas de page par personne ou média, voulu par l'utilisateur.
-    nouveau = f"{MARQUEUR}\n\nThèmes : " + " ".join(f"[[{t}]]" for t in f["themes"]) + "\n\n"
+    nouveau = f"{MARQUEUR}\n\nThèmes : " + " ".join(f"[[{t}]]" for t in themes) + "\n\n"
 
     # Idempotence : on retire la section précédente, où qu'elle soit, avant de la reposer.
     # Elle va sous le résumé, avant le corps : en fin de fiche, après le transcript, personne ne la voit.
@@ -180,9 +184,11 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
     fiches = collecter(lister(vault))
     # Arborescence <groupe>/<thème>/ : le groupe (la collection, ex. Politique) contient ses thèmes.
     par_theme: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    # Un reel n'est que dans le dossier de son thème principal ; la page du thème liste ce dossier, rien
+    # de plus. Les thèmes secondaires restent en tags.
     for f in fiches:
-        for theme in f["themes"]:
-            par_theme[(groupe_principal(f["groupes"]), theme)].append(f)
+        if f["themes"]:
+            par_theme[(groupe_principal(f["groupes"]), f["themes"][0])].append(f)
 
     pages = set()
     for (groupe, libelle), membres in par_theme.items():
@@ -208,7 +214,8 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
                 and not any(dossier.iterdir()):
             dossier.rmdir()
 
-    modifiees = sum(1 for f in fiches if poser_liens(f))
+    avec_page = {t for _, t in par_theme}
+    modifiees = sum(1 for f in fiches if poser_liens(f, avec_page))
     sans_theme = sum(1 for f in fiches if not f["themes"])
     return len(fiches), len(par_theme), modifiees, sans_theme
 

@@ -155,8 +155,11 @@ class TestRangement:
     def test_mailler_pose_une_page_de_liens_par_dossier_de_theme(self, tmp_path):
         fiche.ranger(tmp_path, self._fiche(tmp_path))
         mailler.mailler(tmp_path)
-        page = tmp_path / "justice" / "justice.md"
+        page = tmp_path / "violences policières" / "violences policières.md"
         assert "[[Gor relaxé grâce aux vidéos|Gor relaxé grâce aux vidéos]]" in page.read_text(encoding="utf-8")
+        # Thème secondaire : pas de dossier, pas de page, pas de lien mort — il reste en tag.
+        assert not (tmp_path / "justice").exists()
+        assert "[[justice]]" not in fiche.lister(tmp_path)[0].read_text(encoding="utf-8")
         assert fiche.lister(tmp_path) == [tmp_path / "violences policières" / "Gor relaxé grâce aux vidéos.md"]
 
     def test_groupe_au_dessus_des_themes(self, tmp_path):
@@ -166,9 +169,9 @@ class TestRangement:
         rangee = fiche.ranger(tmp_path, chemin)
         assert rangee == tmp_path / "Politique" / "violences policières" / "Gor relaxé grâce aux vidéos.md"
         mailler.mailler(tmp_path)
-        assert (tmp_path / "Politique" / "justice" / "justice.md").exists()
+        assert (tmp_path / "Politique" / "violences policières" / "violences policières.md").exists()
         groupe = (tmp_path / "Politique" / "Politique.md").read_text(encoding="utf-8")
-        assert "[[justice|justice]] (1)" in groupe and "[[violences policières|violences policières]] (1)" in groupe
+        assert "[[violences policières|violences policières]] (1)" in groupe and "justice" not in groupe
         assert fiche.lister(tmp_path) == [rangee]
 
 
