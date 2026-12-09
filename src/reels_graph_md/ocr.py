@@ -64,13 +64,19 @@ def poser_section(texte: str, lignes: list[str]) -> str:
 def _ocr_video(video: str, intervalle: float, fils: int) -> list[str]:
     global _moteur
     if _moteur is None:
+        use_cuda = os.environ.get("REELS_OCR_GPU") == "1"
+        if use_cuda:
+            import onnxruntime as ort
+
+            if hasattr(ort, "preload_dlls"):
+                ort.preload_dlls()
         from rapidocr import RapidOCR
 
         _moteur = RapidOCR(params={
             "EngineConfig.onnxruntime.intra_op_num_threads": fils,
             "EngineConfig.onnxruntime.inter_op_num_threads": 1,
             # PC NVIDIA (onnxruntime-gpu installé) : REELS_OCR_GPU=1
-            "EngineConfig.onnxruntime.use_cuda": os.environ.get("REELS_OCR_GPU") == "1",
+            "EngineConfig.onnxruntime.use_cuda": use_cuda,
         })
     ffmpeg = shutil.which("ffmpeg") or str(Path.home() / ".local/bin/ffmpeg")
     lues: list[str] = []
