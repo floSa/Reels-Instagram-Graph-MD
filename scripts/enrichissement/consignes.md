@@ -33,11 +33,26 @@ Une entrée pour CHAQUE id du paquet.
   `: / \ ? * " < > | # ^ [ ]` (virgule ou tiret à la place), pas de point final.
 - **phrase** : LE fait en une phrase : qui a dit ou fait quoi, où, quand si
   connu, avec la citation exacte entre « » quand il y en a une.
-- **themes** : le PREMIER élément est la catégorie, OBLIGATOIREMENT une de :
-  `propos de politiques` (ce qu'un politique a dit ou fait),
-  `violences policières`, `racisme et discriminations`, `extrême droite`,
-  `justice et libertés`, `économie et social`, `médias et désinformation`,
-  `mobilisations`, `international`, `hors sujet`, `non exploitable`.
+- **themes** : le PREMIER élément est la catégorie, OBLIGATOIREMENT une de
+  celles-ci, choisie dans cet ordre de priorité (la première qui s'applique) :
+  1. `violences policières` : la police ou la gendarmerie **agit** (coups,
+     gazage, tir, arrestation, garde à vue, contrôle, intimidation, menace),
+     même pendant une manif, même sans blessure.
+  2. `propos de politiques` : ce qu'un responsable politique (élu, ministre,
+     candidat, parti) a dit ou fait.
+  3. `racisme et discriminations` : propos ou actes racistes, islamophobes,
+     antisémites, sexistes, homophobes (hors police et hors politiques).
+  4. `extrême droite` : groupes, militants, violences, idées d'extrême droite.
+  5. `mobilisations` : manifestations, grèves, blocages, sans action policière
+     montrée.
+  6. `justice et libertés` : tribunaux, procès, lois, censure, liberté de la
+     presse — sans action policière montrée.
+  7. `économie et social` : impôts, budget, inégalités, services publics, travail.
+  8. `médias et désinformation` : plateaux télé, fausses infos, manipulation.
+  9. `international` : hors de France, sans rapport avec ce qui précède.
+  10. `hors collection` : aucun rapport avec la politique (sport, cuisine,
+      tutoriel…). Le reel sortira de la collection.
+  11. `non exploitable` : impossible de savoir ce que montre la vidéo.
   Puis 3 à 6 **tags précis** en minuscules, qui disent la chose franchement :
   « violence policière raciste », « propos raciste », « mensonge », nom du
   politique (« retailleau »), lieu, événement… Réutilise les mêmes formes d'un

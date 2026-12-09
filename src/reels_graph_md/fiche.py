@@ -224,6 +224,20 @@ def groupe_principal(groupes: list[str]) -> str:
     return next((g for g in groupes if not g.isdigit()), groupes[0] if groupes else "")
 
 
+# Catégorie d'un reel rangé par erreur dans la collection (pas de politique dans « Politique ») :
+# il sort de la collection, dans un dossier voisin « Hors <collection> ».
+HORS = "hors collection"
+
+
+def dossier_de(vault: Path, groupe: str, categorie: str) -> Path:
+    """Dossier d'une catégorie : <groupe>/<catégorie>/, ou Hors <groupe>/ pour HORS."""
+    from .mailler import nom_de_note
+
+    if categorie == HORS:
+        return vault / nom_de_note(f"Hors {groupe}" if groupe else "Hors collection")
+    return (vault / nom_de_note(groupe) if groupe else vault) / nom_de_note(categorie)
+
+
 def trouver(vault: Path, identifiant: str) -> Path | None:
     chemin = vault / "fiches" / f"{identifiant}.md"
     if chemin.exists():
@@ -242,8 +256,7 @@ def ranger(vault: Path, chemin: Path) -> Path:
     if not isinstance(themes, list) or not themes or not titre:
         return chemin
     groupe = groupe_principal(groupes) if isinstance(groupes, list) else ""
-    dossier = vault / nom_de_note(groupe) if groupe else vault
-    cible = dossier / nom_de_note(themes[0]) / f"{nom_de_note(titre)}.md"
+    cible = dossier_de(vault, groupe, themes[0]) / f"{nom_de_note(titre)}.md"
     if cible == chemin:
         return chemin
     if cible.exists():

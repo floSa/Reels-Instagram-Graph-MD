@@ -179,7 +179,7 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
 
     Retourne (fiches lues, thèmes, fiches modifiées, fiches sans thème).
     """
-    from .fiche import groupe_principal, lister  # import local : fiche importe mailler pour ranger
+    from .fiche import HORS, dossier_de, groupe_principal, lister  # import local : fiche importe mailler
 
     fiches = collecter(lister(vault))
     # Arborescence <groupe>/<thème>/ : le groupe (la collection, ex. Politique) contient ses thèmes.
@@ -192,10 +192,11 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
 
     pages = set()
     for (groupe, libelle), membres in par_theme.items():
-        dossier = (vault / nom_de_note(groupe) if groupe else vault) / nom_de_note(libelle)
-        pages.add(ecrire_note_index(dossier, libelle, membres, "theme"))
-    for groupe in {g for g, _ in par_theme if g}:
-        themes = sorted((t, len(m)) for (g, t), m in par_theme.items() if g == groupe)
+        dossier = dossier_de(vault, groupe, libelle)
+        # La page porte le nom de son dossier (« Hors Politique » pour HORS).
+        pages.add(ecrire_note_index(dossier, dossier.name if libelle == HORS else libelle, membres, "theme"))
+    for groupe in {g for g, t in par_theme if g and t != HORS}:
+        themes = sorted((t, len(m)) for (g, t), m in par_theme.items() if g == groupe and t != HORS)
         page = vault / nom_de_note(groupe) / f"{nom_de_note(groupe)}.md"
         page.write_text(
             f'---\ntype: "groupe"\nlibelle: "{groupe}"\n---\n\n# {groupe}\n\n{len(themes)} thèmes.\n\n'
@@ -214,7 +215,7 @@ def mailler(vault: Path) -> tuple[int, int, int, int]:
                 and not any(dossier.iterdir()):
             dossier.rmdir()
 
-    avec_page = {t for _, t in par_theme}
+    avec_page = {t for _, t in par_theme} - {HORS}  # sa page s'appelle « Hors <groupe> », pas de lien
     modifiees = sum(1 for f in fiches if poser_liens(f, avec_page))
     sans_theme = sum(1 for f in fiches if not f["themes"])
     return len(fiches), len(par_theme), modifiees, sans_theme

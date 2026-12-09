@@ -162,6 +162,18 @@ class TestRangement:
         assert "[[justice]]" not in fiche.lister(tmp_path)[0].read_text(encoding="utf-8")
         assert fiche.lister(tmp_path) == [tmp_path / "violences policières" / "Gor relaxé grâce aux vidéos.md"]
 
+    def test_hors_collection_sort_du_dossier_du_groupe(self, tmp_path):
+        chemin = self._fiche(tmp_path)
+        texte = chemin.read_text(encoding="utf-8").replace('themes: ["violences policières", "justice"]',
+                                                          'groupes: ["Politique"]\nthemes: ["hors collection", "sport"]')
+        chemin.write_text(texte, encoding="utf-8")
+        rangee = fiche.ranger(tmp_path, chemin)
+        assert rangee == tmp_path / "Hors Politique" / "Gor relaxé grâce aux vidéos.md"
+        mailler.mailler(tmp_path)
+        assert "[[Gor relaxé" in (tmp_path / "Hors Politique" / "Hors Politique.md").read_text(encoding="utf-8")
+        assert not (tmp_path / "Politique").exists()  # rien d'autre dans la collection : pas de page Politique
+        assert "[[hors collection]]" not in rangee.read_text(encoding="utf-8")
+
     def test_groupe_au_dessus_des_themes(self, tmp_path):
         chemin = self._fiche(tmp_path)
         chemin.write_text(chemin.read_text(encoding="utf-8").replace("themes:", 'groupes: ["Politique"]\nthemes:'),
