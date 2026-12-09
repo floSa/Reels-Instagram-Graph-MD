@@ -39,7 +39,7 @@ import re
 import sys
 from pathlib import Path
 
-from .fiche import MARQUEUR_SYNTHESE, _yaml, etiquette, ranger, trouver
+from .fiche import MARQUEUR_SYNTHESE, _yaml, etiquette, identifiant_de, lister, ranger
 
 RIEN = "*(rien d'exploitable)*"
 
@@ -181,8 +181,9 @@ def main() -> int:
     problemes: list[str] = []
     a_ecrire: list[tuple[Path, dict]] = []
 
+    fiches = {identifiant_de(c): c for c in lister(vault)}  # une lecture du vault, pas une par fiche
     for identifiant, donnees in lot.items():
-        chemin = trouver(vault, identifiant)
+        chemin = fiches.get(identifiant)
         if chemin is None:
             problemes.append(f"{identifiant} : fiche introuvable")
             continue

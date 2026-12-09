@@ -128,7 +128,7 @@ uv run --extra ocr reels-ocr --vault ~/Vault --processus 8
 # sur une machine NVIDIA : onnxruntime-gpu installé, puis REELS_OCR_GPU=1 devant la commande
 
 # enrichissement : paquets de fiches brutes → lots JSON rédigés selon consignes.md → application
-python3 scripts/enrichissement/extraire.py ~/Vault paquets 25
+uv run python scripts/enrichissement/extraire.py ~/Vault paquets 25   # --tout : tout le vault
 bash scripts/enrichissement/appliquer.sh ~/Vault lots     # applique, range, régénère liens et index
 
 # le maillage seul (pages de thème et de collection)
@@ -359,13 +359,8 @@ renommée.
 
 ### Reprendre sur une autre machine
 
-1. `git clone` du dépôt, `uv sync` (et `uv sync --extra ocr` pour l'OCR).
-2. Copier le vault **et** le dossier de récolte (`enregistres.json`,
-   `collections.json`) : sans la récolte, `reels-sync --recolte` ne sait plus
-   quels reels appartiennent à la collection.
-3. Corriger les chemins absolus de `<vault>/theme.json` (`recolte`, `export`).
-4. Installer yt-dlp, ffmpeg, le serveur Whisper (skill `watch`), et se connecter
-   à Instagram / Facebook dans Firefox pour la récolte.
+Code par Git, vault et récolte par copie : marche à suivre dans
+[docs/TRANSFERT.md](docs/TRANSFERT.md) (OCR sur carte NVIDIA compris).
 
 La vidéo est conservée délibérément : c'est elle qui permet de revoir le reel
 depuis Obsidian même quand le post d'origine a disparu — ce qui arrive à environ
