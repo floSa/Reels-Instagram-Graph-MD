@@ -111,6 +111,12 @@ def aligner(urls: list[str], connus: dict[str, str]) -> list[str]:
     return [connus.get(code_de(u), u) for u in urls]
 
 
+def dossier_recolte(vault: Path, config: dict) -> Path:
+    """Dossier de récolte ; un chemin relatif (ex. `.recolte`) part du vault, qui se copie alors d'un bloc."""
+    chemin = Path(config["recolte"]).expanduser()
+    return chemin if chemin.is_absolute() else vault / chemin
+
+
 def groupes_de_recolte(dossier: Path) -> dict[str, list[str]]:
     """URL -> noms des collections où elle est rangée, d'après la récolte `reels-urls`."""
     noms = lire_json(dossier / "collections.json")
@@ -127,9 +133,9 @@ def lire_cible(vault: Path, config: dict, connus: dict[str, str]) -> list[str]:
     urls, origine, dernier = None, "", None
     if config.get("recolte"):
         nom = config["collection"].strip().lower()
-        urls = [u for u, g in groupes_de_recolte(Path(config["recolte"]).expanduser()).items() if nom in (x.lower() for x in g) and liens.est_contenu(u)]
+        urls = [u for u, g in groupes_de_recolte(dossier_recolte(vault, config)).items() if nom in (x.lower() for x in g) and liens.est_contenu(u)]
         origine = f"récolte {config['recolte']}"
-        fichier = Path(config["recolte"]).expanduser() / "enregistres.json"
+        fichier = dossier_recolte(vault, config) / "enregistres.json"
         dernier = datetime.fromtimestamp(fichier.stat().st_mtime) if fichier.exists() else datetime.now()
     elif config.get("collection_id"):
         try:
@@ -251,7 +257,7 @@ def main() -> int:
         else:
             log(f"{len(a_faire)} reel(s) à traiter.")
             # Chaque fiche porte tous les groupes du reel (tags) ; sans récolte, la collection du vault.
-            groupes = (groupes_de_recolte(Path(config["recolte"]).expanduser()) if config.get("recolte")
+            groupes = (groupes_de_recolte(dossier_recolte(vault, config)) if config.get("recolte")
                        else {u: [config["collection"]] for u in a_faire})
             code = ingest.traiter_lot(
                 a_faire, vault, dossiers, carnet,

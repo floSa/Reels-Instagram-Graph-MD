@@ -137,6 +137,7 @@ def test_la_fiche_porte_ses_groupes_en_tags():
 
 
 def test_la_cible_se_lit_dans_la_recolte_sur_les_deux_plateformes(tmp_path):
+    from pathlib import Path
     from reels_graph_md import sync
 
     recolte_dir = tmp_path / "recolte"
@@ -155,3 +156,10 @@ def test_la_cible_se_lit_dans_la_recolte_sur_les_deux_plateformes(tmp_path):
 
     assert urls == ["https://instagram.com/reel/A", "https://www.facebook.com/reel/111/"]
     assert sync.groupes_de_recolte(recolte_dir)["https://www.facebook.com/reel/111/"] == ["politique", "Sport"]
+
+
+def test_recolte_relative_au_vault(tmp_path):
+    from pathlib import Path
+    from reels_graph_md import sync
+    assert sync.dossier_recolte(tmp_path, {"recolte": ".recolte"}) == tmp_path / ".recolte"
+    assert sync.dossier_recolte(tmp_path, {"recolte": "/ailleurs"}) == Path("/ailleurs")
