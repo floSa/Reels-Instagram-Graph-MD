@@ -129,7 +129,7 @@ class TestCarte:
     def test_ecrit_carte_et_comptes_idempotent(self, vault):
         carte.ecrire_carte(vault, "politique", ("politique",))
         premier = (vault / "cartes" / "politique.md").read_text(encoding="utf-8")
-        assert "[[Marc Bloch]]" in premier and "### Parti" in premier
+        assert "- Marc Bloch — 1" in premier and "[[Marc Bloch]]" not in premier and "### Parti" in premier
         assert (vault / "comptes" / "Un Compte.md").exists()
         assert not (vault / "comptes" / "Autre.md").exists()  # hors domaine
 

@@ -26,10 +26,19 @@ from reels_graph_md.mailler import lire_frontmatter, titre_de
 # `--themes` sur les commandes.
 DOMAINES: dict[str, tuple[str, ...]] = {
     "politique": (
-        "politique",
-        "extrême droite",
-        "sociologie électorale",
+        # Catégories principales (nouvelle architecture)
         "violences policières",
+        "propos de politiques",
+        "racisme et discriminations",
+        "extrême droite",
+        "mobilisations",
+        "justice et libertés",
+        "économie et social",
+        "médias et désinformation",
+        "international",
+        # Anciens thèmes (compatibilité avec les vaults antérieurs)
+        "politique",
+        "sociologie électorale",
         "conflit israélo-palestinien",
         "géopolitique",
         "racisme",

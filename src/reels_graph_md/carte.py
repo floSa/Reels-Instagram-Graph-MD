@@ -40,11 +40,19 @@ def type_dominant(types: list[str]) -> str:
     return Counter(types).most_common(1)[0][0]
 
 
+def _lien_fiche(r) -> str:
+    return f"[[{r['id']}]]" if r["id"] == r["titre"] else f"[[{r['id']}|{r['titre']}]]"
+
+
 def ecrire_carte(vault: Path, domaine: str, themes: tuple[str, ...]) -> tuple[int, int]:
     """Écrit la carte et les notes de compte. Retourne (nb reels, nb comptes)."""
     con = ouvrir(vault)
     ids = reels_du_domaine(con, themes)
     reels = [r for r in con.execute("SELECT * FROM reels ORDER BY date DESC, id") if r["id"] in ids]
+    # Les pages d'entités ne sont plus générées dans la nouvelle architecture :
+    # on évite les wikilinks morts si le dossier `entites/` n'existe pas.
+    avec_pages_entites = (vault / "entites").is_dir()
+    aff_entite = _lien if avec_pages_entites else (lambda nom: nom)
 
     types: dict[str, list[str]] = defaultdict(list)
     cites: dict[str, set[str]] = defaultdict(set)
@@ -85,20 +93,20 @@ def ecrire_carte(vault: Path, domaine: str, themes: tuple[str, ...]) -> tuple[in
     for genre, noms in sorted(par_type.items(), key=lambda kv: -sum(len(cites[n]) for n in kv[1])):
         lignes += [f"### {genre}", ""]
         for nom in sorted(noms, key=lambda n: (-len(cites[n]), n)):
-            lignes.append(f"- {_lien(nom)} — {len(cites[nom])}")
+            lignes.append(f"- {aff_entite(nom)} — {len(cites[nom])}")
         lignes.append("")
 
     frequentes = [(p, n) for p, n in paires.most_common() if n >= SEUIL_PAIRE]
     if frequentes:
         lignes += [f"## Cités ensemble (au moins {SEUIL_PAIRE} reels)", ""]
-        lignes += [f"- {_lien(a)} + {_lien(b)} — {n}" for (a, b), n in frequentes]
+        lignes += [f"- {aff_entite(a)} + {aff_entite(b)} — {n}" for (a, b), n in frequentes]
         lignes.append("")
 
     lignes += ["## Qui parle", ""]
     for compte, groupe in sorted(comptes.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         lignes.append(f"- {_lien(compte)} — {len(groupe)}")
     lignes += ["", "## Chronologie", ""]
-    lignes += [f"- {r['date'] or 's. d.'} — [[{r['id']}|{r['titre']}]]" for r in reels]
+    lignes += [f"- {r['date'] or 's. d.'} — {_lien_fiche(r)}" for r in reels]
 
     (vault / "cartes").mkdir(exist_ok=True)
     (vault / "cartes" / f"{domaine}.md").write_text("\n".join(lignes) + "\n", encoding="utf-8")
@@ -117,7 +125,7 @@ def ecrire_carte(vault: Path, domaine: str, themes: tuple[str, ...]) -> tuple[in
             f"{len(groupe)} reel{'s' if len(groupe) > 1 else ''} dans « {domaine} ».",
             "",
         ]
-        corps += [f"- [[{r['id']}|{r['titre']}]]" for r in groupe]
+        corps += [f"- {_lien_fiche(r)}" for r in groupe]
         (vault / "comptes" / f"{nom_de_note(compte)}.md").write_text("\n".join(corps) + "\n", encoding="utf-8")
 
     return len(reels), len(comptes)

@@ -51,7 +51,7 @@ def reprendre(cible: Path, source: Path, urls: Iterable[str], carnet: Journal) -
         entree = amont.entrees.get(url, {})
         if entree.get("statut") != "ok":
             return False
-        details = {k: v for k, v in entree.items() if k not in ("statut", "le")}
+        details = {k: v for k, v in entree.items() if k not in ("statut", "le", "reprise")}
         if entree.get("alias_de"):
             if not copier(entree["alias_de"]) and not carnet.est_fait(entree["alias_de"]):
                 return False

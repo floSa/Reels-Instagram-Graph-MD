@@ -159,7 +159,7 @@ def test_la_cible_se_lit_dans_la_recolte_sur_les_deux_plateformes(tmp_path):
 
 
 def test_recolte_relative_au_vault(tmp_path):
-    from pathlib import Path
     from reels_graph_md import sync
+    ailleurs = tmp_path.parent / "ailleurs"
     assert sync.dossier_recolte(tmp_path, {"recolte": ".recolte"}) == tmp_path / ".recolte"
-    assert sync.dossier_recolte(tmp_path, {"recolte": "/ailleurs"}) == Path("/ailleurs")
+    assert sync.dossier_recolte(tmp_path, {"recolte": str(ailleurs)}) == ailleurs
