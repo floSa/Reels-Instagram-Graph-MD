@@ -62,6 +62,7 @@ vault Obsidian lui-même ; le seul état structuré est `journal.json`.
 | [`index.py`](src/reels_graph_md/index.py) | Index SQLite dérivé des fiches (`graphe.db`), recherche plein texte FTS5 |
 | [`chercher.py`](src/reels_graph_md/chercher.py) | Recherche dans la parole, avec l'horodatage du passage — commande `reels-chercher` |
 | [`carte.py`](src/reels_graph_md/carte.py) | Carte d'un domaine (entités typées, comptes, chronologie) — commande `reels-carte` |
+| [`ocr.py`](src/reels_graph_md/ocr.py) | Texte incrusté dans les vidéos (RapidOCR), section « Texte à l'écran » — commande `reels-ocr` |
 
 ```mermaid
 flowchart LR
@@ -75,7 +76,7 @@ flowchart LR
   subgraph VaultObsidian[Vault Obsidian]
     fic[fiches/]
     ree[reels/]
-    the[themes/ et entites/]
+    the[collection/thème/]
   end
   exp --> ydl
   ydl --> ree
@@ -122,10 +123,15 @@ uv run reels-ingest exports/*.json --vault ~/Vault --cookies firefox --limite 10
 # traiter le flux continu seul (inbox.txt du vault)
 uv run reels-ingest --vault ~/Vault --cookies firefox
 
-# ce qui reste à enrichir
-uv run reels-verifier --vault ~/Vault --a-enrichir
+# texte incrusté dans les vidéos (OCR, une image toutes les 0,5 s ; reprend où il s'est arrêté)
+uv run --extra ocr reels-ocr --vault ~/Vault --processus 8
+# sur une machine NVIDIA : onnxruntime-gpu installé, puis REELS_OCR_GPU=1 devant la commande
 
-# puis le maillage, après enrichissement des fiches
+# enrichissement : paquets de fiches brutes → lots JSON rédigés selon consignes.md → application
+python3 scripts/enrichissement/extraire.py ~/Vault paquets 25
+bash scripts/enrichissement/appliquer.sh ~/Vault lots     # applique, range, régénère liens et index
+
+# le maillage seul (pages de thème et de collection)
 uv run reels-mailler --vault ~/Vault
 
 # audit : le journal concorde-t-il avec le disque ?
@@ -265,7 +271,7 @@ Codes de sortie de `reels-ingest` : `0` terminé, `2` fichier d'export introuvab
 uv run pytest
 ```
 
-**162 tests** sur les fonctions pures : extraction et normalisation des liens,
+**169 tests** sur les fonctions pures : extraction et normalisation des liens,
 déduplication native, audit et réparation du vault, boîte de réception,
 échappement YAML, évaluation de fiabilité, maillage et son idempotence. Les étapes
 réseau ne sont pas testées automatiquement — voir
@@ -277,11 +283,14 @@ réseau ne sont pas testées automatiquement — voir
 reels-graph-md/
 ├── src/reels_graph_md/       # le package, sept modules
 ├── tests/                    # tests des fonctions pures
+├── scripts/
+│   ├── recolte-hebdo.sh      # récolte planifiée des enregistrés
+│   └── enrichissement/       # paquets → consignes LLM → lots JSON → application
 ├── docs/
 │   ├── CADRAGE.md            # le pourquoi
 │   └── ARCHITECTURE.md       # le comment
 ├── CONTRIBUTING.md           # règles de contribution
-├── pyproject.toml            # uv, Python 3.12, zéro dépendance de production
+├── pyproject.toml            # uv, Python 3.12, zéro dépendance de production (sauf extra `ocr`)
 └── README.md
 ```
 
@@ -328,14 +337,35 @@ attaqués à la regex. txt, csv, json ou html, un seul code les lit tous.
 
 ```text
 Vault/
-├── fiches/     insta_DXabc123.md        une fiche par reel
+├── Politique/                                 une collection (groupe d'enregistrés)
+│   ├── Politique.md                           liens vers ses thèmes
+│   ├── violences policières/                  un dossier par thème principal
+│   │   ├── violences policières.md            liens vers chaque reel du dossier
+│   │   └── Amiens, homme menotté tasé….md     une page par reel, nommée par son titre
+│   └── …
+├── fiches/     insta_DXabc123.md        arrivée : fiche brute, avant enrichissement et rangement
 ├── reels/      insta_DXabc123.mp4       la vidéo, conservée
-├── themes/     politique.md             généré, wikilinks
-├── entites/    Assemblée nationale.md   généré, wikilinks
 ├── inbox.txt                            flux continu, alimenté par le mobile
 ├── inbox-traite.txt                     archive des lignes déjà traitées
 └── journal.json
 ```
+
+Une page de reel : titre, tags (collection + thèmes, cliquables), vidéo intégrée,
+résumé, liens vers ses thèmes, ce que dit le reel, affirmations vérifiables,
+entités citées, texte à l'écran (OCR), légende, transcription. Un reel est rangé
+dans **un seul** dossier, celui de son premier thème ; ses autres thèmes restent
+en tags. L'identifiant (`id:` du frontmatter) sert à retrouver la fiche une fois
+renommée.
+
+### Reprendre sur une autre machine
+
+1. `git clone` du dépôt, `uv sync` (et `uv sync --extra ocr` pour l'OCR).
+2. Copier le vault **et** le dossier de récolte (`enregistres.json`,
+   `collections.json`) : sans la récolte, `reels-sync --recolte` ne sait plus
+   quels reels appartiennent à la collection.
+3. Corriger les chemins absolus de `<vault>/theme.json` (`recolte`, `export`).
+4. Installer yt-dlp, ffmpeg, le serveur Whisper (skill `watch`), et se connecter
+   à Instagram / Facebook dans Firefox pour la récolte.
 
 La vidéo est conservée délibérément : c'est elle qui permet de revoir le reel
 depuis Obsidian même quand le post d'origine a disparu — ce qui arrive à environ

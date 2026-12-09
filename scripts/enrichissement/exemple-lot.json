@@ -1,0 +1,75 @@
+{
+  "insta_DeNMg7kgyCp": {
+    "titre": "Femme emmenée par des policiers sans motif apparent",
+    "phrase": "Un créateur réagit, indigné, à une vidéo où une femme sur un trottoir est emmenée par des policiers sans motif apparent.",
+    "themes": [
+      "violences policières"
+    ],
+    "entites": [],
+    "ce_que_dit": "Réaction à chaud à un extrait de vidéo d'interpellation [00:05]. L'auteur ne voit aucun motif à l'arrestation d'une femme restée sur le trottoir [00:09] et parle d'« enlèvement » [00:14]. La vidéo d'origine n'est pas montrée en entier ; ni le lieu, ni la date, ni le contexte ne sont précisés.",
+    "affirmations": []
+  },
+  "insta_DeUnepnEsww": {
+    "titre": "Étudiants de Champagne-sur-Seine dénoncent un contrôle policier discriminatoire",
+    "phrase": "Quatre étudiants en BTS de Champagne-sur-Seine accusent la police d'un contrôle discriminatoire qui les a empêchés d'aller en cours ; le commissariat conteste.",
+    "themes": [
+      "violences policières",
+      "racisme"
+    ],
+    "entites": [
+      {
+        "type": "Média",
+        "nom": "Le Parisien"
+      },
+      {
+        "type": "Lieu",
+        "nom": "Champagne-sur-Seine"
+      },
+      {
+        "type": "Organisation",
+        "nom": "Lycée La Fayette (Champagne-sur-Seine)"
+      },
+      {
+        "type": "Institution",
+        "nom": "Commissariat de Montereau-Fault-Yonne"
+      }
+    ],
+    "ce_que_dit": "Le lundi 5 octobre, quatre policiers barrent l'accès au lycée à quatre étudiants en BTS [00:10]. Les jeunes affirment qu'un groupe de Blancs est passé juste avant eux sans difficulté et y voient une discrimination liée à leur couleur de peau [01:11]. Le commissariat dément : il évoque des tirs de mortier et des jets de pierre aux abords du lycée [01:42], et une photo du proviseur prise à 8 h 22 montrant les élèves assis sur une barrière [01:54].",
+    "affirmations": [
+      "[00:16] — quatre policiers barrent l'accès à quatre étudiants",
+      "[01:42] — selon la police, les effectifs essuyaient des tirs de mortier et des jets de pierre",
+      "[01:54] — une photo du proviseur à 8 h 22 montrerait les élèves assis sur une barrière"
+    ]
+  },
+  "insta_Df-EudXiZZX": {
+    "titre": "Marseille, un septuagénaire bousculé par un CRS porte plainte",
+    "phrase": "À Marseille, un homme de 77 ans bousculé par le chef d'un cordon de CRS alors qu'il voulait rentrer chez lui porte plainte.",
+    "themes": [
+      "violences policières"
+    ],
+    "entites": [
+      {
+        "type": "Média",
+        "nom": "La Provence"
+      },
+      {
+        "type": "Personne",
+        "nom": "Jean-François Ceruti"
+      },
+      {
+        "type": "Institution",
+        "nom": "CRS"
+      },
+      {
+        "type": "Lieu",
+        "nom": "La Plaine (Marseille)"
+      }
+    ],
+    "ce_que_dit": "Le samedi 14 novembre au soir, après une journée de mobilisation, Jean-François Ceruti tente de passer un cordon de CRS pour rentrer chez lui [00:18]. Il dit avoir été bousculé, renversé puis saisi au col par celui qui se présentait comme le chef [01:04]. Il n'est pas blessé mais porte plainte « par principe », contre cet homme et non contre la police [01:37]. Côté forces de l'ordre, on assure officieusement que les sommations avaient été faites et que la force est restée modérée et légale [02:06].",
+    "affirmations": [
+      "[00:28] — l'homme a 77 ans et voulait rentrer chez lui",
+      "[00:44] — selon lui, il n'y avait aucun affrontement au niveau du cordon",
+      "[02:09] — selon la police, les sommations avaient été faites"
+    ]
+  }
+}
