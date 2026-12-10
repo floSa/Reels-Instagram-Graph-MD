@@ -27,7 +27,8 @@ Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, cent
 | OCR doublon des sous-titres | Section supprimée si elle répète le transcript ; sinon paragraphe de 800 caractères max |
 | Titres courts, sans présentateur | Fait (439) |
 | `propos de politiques` éclaté | Fait : Scandales et mensonges, Élections et partis, Gouvernement et Parlement |
-| Sources médias (liens de presse) | **À faire** |
+| Mise en page V3 (tableau vidéo \| faits + catégorie + lien + infos ; plus de « Liens », « Ce que dit le reel », « Affirmations vérifiables », rangés dans `.sources/`) | Fait sur `Politique/` (439) |
+| Sources de presse (section sous le tableau, `scripts/enrichissement/poser_sources.py`) | 74 fiches sur 439 après deux passes. Recherche web plafonnée par tour et sources écartées quand elles ne couvrent pas le fait : environ 365 fiches sans source (certaines n'en auront jamais : sketchs, opinions) |
 | Autres dossiers (Tech & IA, Humour…) | Pas encore passés en V2 |
 
 Attention : `reels-mailler` travaille sur tout le vault et crée des sous-dossiers de thème dans les dossiers plats (Humour, Sport…). Ne le lancer qu'après avoir vérifié, ou remettre les dossiers à plat ensuite.
