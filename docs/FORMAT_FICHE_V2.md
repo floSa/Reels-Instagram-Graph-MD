@@ -1,0 +1,39 @@
+# Format cible des fiches (V2) — Consignes pour la prochaine étape
+
+Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, centrée uniquement sur les faits directs.
+
+## 1. Contenu & rédaction (règles strictes)
+
+- **Zéro présentateur / random** : ne **jamais** citer la personne qui partage, commente ou présente la vidéo (ex. jamais « Dari dénonce… »). Ne nommer une personne que s'il s'agit d'un responsable politique, d'une personnalité publique ou d'un acteur direct des faits.
+- **Titre court et impactant** : thématique + fait direct (ex. `Deux poids deux mesures, tireur raciste à Trappes`). Pas de commentaire inutile, pas de nom de créateur.
+- **Faits directs uniquement** : ce qui se passe dans la scène, la thématique, la déclaration choquante, le mensonge, la contradiction, la violence.
+
+## 2. Structure et mise en page d'une fiche (dans cet ordre)
+
+1. **L'information clé en premier** : résumé court et précis des faits directs, visible immédiatement sans scroller.
+2. **La vidéo en format compact** : taille fixée (ex. `![[reels/xxx.mp4|320]]` ou CSS Obsidian) pour ne pas occuper toute la page, tout en restant cliquable en plein écran.
+3. **Sources médias (étape dédiée)** : liens vers des articles de presse (Le Monde, Mediapart, Rue89, AFP, etc.) quand les faits sont couverts. Lister à part les reels impossibles à sourcer automatiquement pour annotation/description manuelle par l'utilisateur.
+4. **Texte à l'écran (OCR) nettoyé** : texte couplé en phrases propres et concises (pas de saut de ligne tous les 3 mots, pas de TOUT MAJUSCULES, pas de pavé de 20 lignes).
+5. **Transcript propre sans horodatage** : bloc de texte fluide et lisible (la version horodatée peut être stockée à part ou repliée si besoin).
+6. **Pas de légende du post** dans la fiche (supprimée de l'affichage).
+
+## 3. État d'avancement (10 décembre 2026)
+
+| Point | État |
+|---|---|
+| Mise en page V2 des 439 fiches `Politique/` (`uv run reels-refonte --vault <vault> --groupe Politique`) | Fait |
+| Sauvegarde d'avant refonte | `C:\Users\FLORIAN\Documents\_Sauvegardes\Vault-Reels-avant-V2` |
+| Versions brutes (transcript horodaté, OCR en lignes) | `<vault>/.sources/transcripts` et `.sources/ocr` |
+| OCR doublon des sous-titres | Section supprimée si elle répète le transcript ; sinon paragraphe de 800 caractères max |
+| Titres courts, sans présentateur | Fait (439) |
+| `propos de politiques` éclaté | Fait : Scandales et mensonges, Élections et partis, Gouvernement et Parlement |
+| Sources médias (liens de presse) | **À faire** |
+| Autres dossiers (Tech & IA, Humour…) | Pas encore passés en V2 |
+
+Attention : `reels-mailler` travaille sur tout le vault et crée des sous-dossiers de thème dans les dossiers plats (Humour, Sport…). Ne le lancer qu'après avoir vérifié, ou remettre les dossiers à plat ensuite.
+
+## 4. Organisation & graphe
+
+- **1 reel = 1 seule catégorie** (jamais de lien croisé entre deux catégories ; les thèmes secondaires restent en tags uniquement).
+- **Couleurs du graphe par nuances** : foncé (grande thématique) → moyen (sous-thématiques) → clair (reels).
+- **Sous-thématiques Politique** : remplacer `propos de politiques` par des sous-thématiques parlantes avant de finaliser `Politique/`.

@@ -108,8 +108,12 @@ def _entites(section: str) -> list[tuple[str, str]]:
     return lignes
 
 
-def _passages(section: str) -> list[tuple[int, str]]:
-    """Lignes `[MM:SS] texte` d'une section -> (secondes, texte). Les lignes sans repère sont ignorées."""
+def _passages(section: str, tolerant: bool = False) -> list[tuple[int, str]]:
+    """Lignes `[MM:SS] texte` d'une section -> (secondes, texte).
+
+    Sans repère, la ligne est ignorée, sauf en mode `tolerant` (fiches V2, sans horodatage) :
+    elle est alors gardée à la seconde 0.
+    """
     passages = []
     for ligne in section.splitlines():
         ligne = ligne.lstrip("-* ").strip()
@@ -118,6 +122,8 @@ def _passages(section: str) -> list[tuple[int, str]]:
             reste = ligne[m.end() :].lstrip(" —-:").strip()
             if reste:
                 passages.append((secondes(m.group(0)), reste))
+        elif tolerant and ligne:
+            passages.append((0, ligne))
     return passages
 
 
@@ -137,11 +143,12 @@ def lire_fiche(chemin: Path) -> dict:
         "fiabilite": entete.get("fiabilite", ""),
         "source": entete.get("source", ""),
         "themes": entete.get("themes") or [],
-        "entites": _entites(sections.get("Entités citées", "")),
+        "entites": _entites(sections.get("Entités citées", ""))
+        or [(nom, "") for nom in entete.get("entites") or []],
         "ce_que_dit": _utile(sections.get("Ce que dit le reel", "")),
-        "affirmations": _passages(_utile(sections.get("Affirmations vérifiables", ""))),
+        "affirmations": _passages(_utile(sections.get("Affirmations vérifiables", "")), tolerant=True),
         "legende": _utile(sections.get("Légende du post", "")),
-        "transcript": _passages(sections.get("Transcript", "")),
+        "transcript": _passages(sections.get("Transcript", ""), tolerant=True),
     }
 
 

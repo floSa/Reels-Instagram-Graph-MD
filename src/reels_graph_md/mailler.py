@@ -149,12 +149,12 @@ def poser_liens(f: dict, avec_page: set[str] | None = None) -> bool:
 
     `avec_page` : thèmes qui ont une page ; les autres ne sont pas liés (lien mort), ils restent en tags.
     """
-    themes = [t for t in f["themes"] if avec_page is None or t in avec_page]
-    if not themes:
+    # 1 reel = 1 seul lien parent (sa catégorie principale themes[0]) pour garder un graphe en arbre pur.
+    principal = f["themes"][0] if f["themes"] else None
+    if not principal or (avec_page is not None and principal not in avec_page):
         return False
 
-    # Seuls les thèmes regroupent : pas de page par personne ou média, voulu par l'utilisateur.
-    nouveau = f"{MARQUEUR}\n\nThèmes : " + " ".join(f"[[{t}]]" for t in themes) + "\n\n"
+    nouveau = f"{MARQUEUR}\n\nCatégorie : [[{principal}]]\n\n"
 
     # Idempotence : on retire la section précédente, où qu'elle soit, avant de la reposer.
     # Elle va sous le résumé, avant le corps : en fin de fiche, après le transcript, personne ne la voit.

@@ -15,6 +15,7 @@ ocr = ["rapidocr>=3", "onnxruntime>=1.17"]
 
 [project.scripts]
 reels-ocr = "reels_graph_md.ocr:main"
+reels-refonte = "reels_graph_md.refonte:main"
 reels-ingest = "reels_graph_md.ingest:main"
 reels-mailler = "reels_graph_md.mailler:main"
 reels-verifier = "reels_graph_md.verifier:main"

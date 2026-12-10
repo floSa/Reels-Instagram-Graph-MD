@@ -16,5 +16,6 @@
   « hors sujet » dans une collection : catégorie `hors collection`, rangée dans
   `Hors <collection>/`. Tout changement de catégorie passe par
   `scripts/enrichissement/reclasser.py`, qui le trace dans `reclassements.md`.
+- **Format des fiches (V2)** : appliquer strictement `docs/FORMAT_FICHE_V2.md` (zéro présentateur/random, titres courts et impactants, info en premier, vidéo compacte, sources médias, OCR et transcript nettoyés en texte fluide sans horodatage, pas de légende, 1 reel = 1 seule catégorie).
 - **Réseau** : ne pas marteler Instagram ; arrêter sur un 429. Ne jamais afficher
   la valeur d'un cookie.
