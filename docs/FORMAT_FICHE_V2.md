@@ -6,6 +6,7 @@ Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, cent
 
 - **Zéro présentateur / random** : ne **jamais** citer la personne qui partage, commente ou présente la vidéo (ex. jamais « Dari dénonce… »). Ne nommer une personne que s'il s'agit d'un responsable politique, d'une personnalité publique ou d'un acteur direct des faits.
 - **Titre court et impactant** : thématique + fait direct (ex. `Deux poids deux mesures, tireur raciste à Trappes`). Pas de commentaire inutile, pas de nom de créateur.
+- **Fidélité au titre de la vidéo** : si la vidéo affiche son propre titre ou intitulé (graphique, bandeau, carton d'ouverture), le titre de la fiche le reprend tel quel, sans reformulation « neutre » : on garde les mots qui portent le sens (ex. « Élysée 2022 : la bulle Zemmour », pas « Zemmour en tête de la médiatisation »). Aucun euphémisme, aucun adoucissement, aucun rééquilibrage : la fiche rapporte ce que la source dit, attribué à son auteur.
 - **Faits directs uniquement** : ce qui se passe dans la scène, la thématique, la déclaration choquante, le mensonge, la contradiction, la violence.
 
 ## 2. Structure et mise en page d'une fiche (dans cet ordre)
@@ -32,6 +33,7 @@ Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, cent
 | Phrase « Les faits » (le fait en premier, comme la fiche AfD) | Réécrite sur les 439 fiches Politique par sous-agents, à partir du transcript et de l'OCR. Non relue une à une : une dizaine de fiches au fait peu précis (musique, légende vide) ne sont que reformulées |
 | Autres dossiers (Culture & Médias, Divers, Humour, Jeux, Sport, Tech & IA) | Passés en V3 le 10 décembre (281 fiches, sans sources de presse : uniquement Politique). `reels-refonte` convertit désormais tous les dossiers et ignore les fiches `brut` ; `appliquer.sh` l'appelle |
 | Fiches « à vérifier » | 45 relues avec 6 images par vidéo (`scripts/enrichissement/retitrer.py`) : nouveaux titres et phrases, 1 reste à vérifier. Images non toutes examinées par les agents (3 à 5 sur 6) ; certains détails (œuvre jouée, personne) volontairement non nommés quand rien ne les prouve |
+| Fidélité des titres Politique (le titre de la vidéo est repris tel quel) | Relecture des 439 fiches par 8 agents le 10 décembre : 120 titres/phrases corrigés (titre affiché à l'écran repris, adoucissements retirés). 15 corrections refusées car elles ajoutaient le nom du compte ou du présentateur, 7 refusées à la main car elles retiraient un nom présent dans la vidéo. Les agents ne voyaient que les 700 premiers caractères de l'OCR et du transcript : relire à la main les fiches sensibles |
 
 Attention : `reels-mailler` travaille sur tout le vault et crée des sous-dossiers de thème dans les dossiers plats (Humour, Sport…). Ne le lancer qu'après avoir vérifié, ou remettre les dossiers à plat ensuite.
 

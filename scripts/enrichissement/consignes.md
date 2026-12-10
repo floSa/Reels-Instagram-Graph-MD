@@ -31,6 +31,10 @@ Une entrée pour CHAQUE id du paquet.
   les manifestants sont des barbares », « Privas, lycéen relaxé, les vidéos
   accablent le policier ». Le titre devient un nom de fichier : jamais
   `: / \ ? * " < > | # ^ [ ]` (virgule ou tiret à la place), pas de point final.
+- **titre affiché dans la vidéo** : si la vidéo porte son propre titre ou intitulé
+  (graphique, bandeau, carton), reprends-le tel quel (« Élysée 2022 : la bulle
+  Zemmour »). Ne le reformule pas en version « neutre » : garde les mots qui portent
+  le sens. Aucun euphémisme, aucun adoucissement, aucun rééquilibrage.
 - **phrase** : LE fait en une phrase : qui a dit ou fait quoi, où, quand si
   connu, avec la citation exacte entre « » quand il y en a une.
 - **themes** : le PREMIER élément est la catégorie, OBLIGATOIREMENT une de
