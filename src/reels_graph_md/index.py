@@ -95,6 +95,10 @@ def _utile(texte: str) -> str:
 
 
 def _phrase(texte: str) -> str:
+    # Fiche V3 : la phrase est dans la cellule « Les faits » du tableau vidéo | faits.
+    v3 = re.search(r"\*\*Les faits\*\*<br>(.*?)(?:<br><br>|\s*\|$)", texte, re.MULTILINE)
+    if v3:
+        return v3.group(1).replace("\\|", "|").strip()
     m = re.search(r"\[!abstract\][^\n]*\n((?:>[^\n]*\n?)+)", texte)
     return re.sub(r"^>\s?", "", m.group(1), flags=re.MULTILINE).strip() if m else ""
 
@@ -148,6 +152,7 @@ def lire_fiche(chemin: Path) -> dict:
         "ce_que_dit": _utile(sections.get("Ce que dit le reel", "")),
         "affirmations": _passages(_utile(sections.get("Affirmations vérifiables", "")), tolerant=True),
         "legende": _utile(sections.get("Légende du post", "")),
+        "ocr": _utile(sections.get("Texte à l'écran", "")),
         "transcript": _passages(sections.get("Transcript", ""), tolerant=True),
     }
 
@@ -177,6 +182,8 @@ def construire_index(vault: Path) -> Path:
         lignes += [(i, s, "parole", t) for s, t in f["transcript"]]
         if f["legende"]:
             lignes.append((i, 0, "legende", f["legende"]))
+        if f["ocr"]:
+            lignes.append((i, 0, "ocr", f["ocr"]))
         con.executemany("INSERT INTO recherche VALUES (?,?,?,?)", lignes)
 
     con.commit()

@@ -238,7 +238,10 @@ def refondre(texte: str, vault: Path | None = None, identifiant: str = "") -> st
     _ranger(vault, identifiant, "detail", retirer_horodatages(_utile(sections.get("Ce que dit le reel", ""))))
     _ranger(vault, identifiant, "affirmations", _utile(sections.get("Affirmations vérifiables", "")))
 
-    haut = [f"# {titre}", ""] + bloc_haut(phrase, video.group(1) if video else "", url, fm)
+    cat = CATEGORIE.search(sections.get("Liens", ""))
+    haut = [f"# {titre}", ""] + bloc_haut(
+        phrase, video.group(1) if video else "", url, fm, cat.group(1) if cat else ""
+    )
 
     bas: list[str] = []
     transcript = transcript_propre(brut_transcript)
@@ -252,19 +255,22 @@ def refondre(texte: str, vault: Path | None = None, identifiant: str = "") -> st
 
 
 def main() -> int:
-    parseur = argparse.ArgumentParser(prog="reels-refonte", description="Passe les fiches au format V2.")
+    parseur = argparse.ArgumentParser(prog="reels-refonte", description="Passe les fiches au format V3 (idempotent).")
     parseur.add_argument("--vault", required=True)
-    parseur.add_argument("--groupe", default="Politique", help="dossier racine à refondre")
+    parseur.add_argument("--groupe", default="tous", help="dossier racine à refondre, ou « tous » (défaut)")
     parseur.add_argument("--essai", action="store_true", help="affiche la première fiche sans rien écrire")
     args = parseur.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     vault = Path(args.vault).expanduser()
-    fiches = [f for f in lister(vault) if f.relative_to(vault).parts[0] == args.groupe]
+    fiches = [f for f in lister(vault) if args.groupe == "tous" or f.relative_to(vault).parts[0] == args.groupe]
     faites = 0
     for chemin in fiches:
         texte = chemin.read_text(encoding="utf-8")
-        identifiant = lire_frontmatter(texte).get("id") or chemin.stem
+        fm = lire_frontmatter(texte)
+        if fm.get("statut") == "brut":  # pas encore enrichie : la phrase est un gabarit
+            continue
+        identifiant = fm.get("id") or chemin.stem
         nouveau = refondre(texte, vault, identifiant) or vers_v3(texte, vault, identifiant)
         if nouveau is None:
             continue

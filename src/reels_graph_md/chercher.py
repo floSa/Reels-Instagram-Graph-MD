@@ -23,7 +23,7 @@ from .fiche import lister
 
 from reels_graph_md.index import DOMAINES, ouvrir, reels_du_domaine
 
-ORDRE_ORIGINE = {"affirmation": 0, "parole": 1, "synthese": 2, "legende": 3}
+ORDRE_ORIGINE = {"affirmation": 0, "parole": 1, "synthese": 2, "legende": 3, "ocr": 4}
 
 
 def requete_fts(texte: str, operateur: str = "AND") -> str:

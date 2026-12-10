@@ -117,7 +117,6 @@ def construire(
             f"groupes: {_yaml(list(groupes))}",
             f"tags: {_yaml(tags)}",
             f"auteur: {_yaml(auteur)}",
-            f"compte_url: {_yaml(meta.get('uploader_url') or meta.get('channel_url') or '')}",
             f"date_publication: {_yaml(date_pub)}",
             f"duree_s: {_yaml(duree)}",
             f"langue: {_yaml(meta.get('language') or 'fr')}",

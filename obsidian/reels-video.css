@@ -1,0 +1,49 @@
+/* Fiches de reels : tableau à deux colonnes « vidéo | faits ».
+   La vidéo a un cadre de taille fixe (vertical ou paysage, sans déformation) ;
+   un clic sur la vidéo la passe en plein écran (bouton natif du lecteur). */
+
+/* Le tableau vidéo | faits : sans bordures, sans ligne d'en-tête vide. */
+table:has(video) {
+  width: 100%;
+  border: none;
+}
+table:has(video) thead {
+  display: none;
+}
+table:has(video) td {
+  border: none !important;
+  vertical-align: top;
+  padding: 0 1em 0 0;
+}
+table:has(video) td:first-child {
+  width: 360px;
+}
+
+/* Cadre fixe de la vidéo. */
+.internal-embed.media-embed,
+.internal-embed.video-embed {
+  display: block !important;
+  width: 360px !important;
+  max-width: 100% !important;
+  margin: 0.5em auto !important;
+}
+.markdown-source-view video,
+.markdown-preview-view video,
+.internal-embed video,
+.video-embed video {
+  display: block !important;
+  width: 360px !important;
+  max-width: 100% !important;
+  height: 480px !important;
+  margin: 0 auto !important;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Étroit (panneau latéral, mobile) : les colonnes s'empilent. */
+@media (max-width: 700px) {
+  table:has(video) td {
+    display: block;
+    width: 100% !important;
+  }
+}

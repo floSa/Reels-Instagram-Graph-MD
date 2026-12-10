@@ -77,3 +77,43 @@ def test_poser_sources_est_idempotent_et_remplace():
     deux = poser_sources(un, [("B", "AFP", "https://b.fr/2")])
     assert "a.fr" not in deux and "b.fr" in deux
     assert poser_sources(un, []) == v3
+
+
+V1 = """---
+id: "y"
+plateforme: "instagram"
+statut: enrichi
+themes: ["humour"]
+---
+
+# Une blague
+
+![[reels/y.mp4]]
+
+> [!info] [Voir le post d'origine](https://instagram.com/reel/y) — Quelqu'un
+
+> [!abstract] En une phrase
+> Une chute.
+
+## Liens
+
+Catégorie : [[Humour]]
+
+## Légende du post
+
+Ouais ?
+
+## Transcript
+
+[00:00] Denis ? Ouais.
+"""
+
+
+def test_v1_vers_v3_garde_la_categorie_et_l_index_lit_la_phrase(tmp_path):
+    from reels_graph_md import index
+    from reels_graph_md.refonte import refondre
+
+    sortie = refondre(V1, tmp_path, "y")
+    assert "Catégorie : [[Humour]]" in sortie and "## Liens" not in sortie and "Légende" not in sortie
+    assert index._phrase(sortie) == "Une chute."
+    assert refondre(sortie) is None
