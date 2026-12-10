@@ -24,7 +24,6 @@ from .mailler import lire_frontmatter
 
 LOGGER = logging.getLogger(__name__)
 
-LARGEUR_VIDEO = 420
 LIMITE_OCR = 800
 RIEN = "*(rien d'exploitable)*"
 AUCUN_OCR = "*(aucun texte à l'écran)*"
@@ -105,8 +104,116 @@ def _utile(texte: str) -> str:
     return "" if not texte or texte.startswith("*(") else texte
 
 
+SCHEMA_URL = re.compile(r"^https?://(www\.)?")
+CATEGORIE = re.compile(r"Catégorie : (\[\[[^\]]+\]\])")
+
+
+def _infos(fm: dict, url: str, categorie: str) -> list[str]:
+    """Lignes d'appoint de la colonne de droite : catégorie, lien, date · durée · plateforme, thèmes.
+
+    Volontairement sans auteur ni entités : la fiche ne cite pas le présentateur.
+    """
+    lignes = [f"Catégorie : {categorie}"] if categorie else []
+    if url:
+        lignes.append(f"[{SCHEMA_URL.sub('', url)}]({url})")
+    duree = fm.get("duree_s")
+    morceaux = [
+        str(fm.get("date_publication") or ""),
+        f"{int(duree) // 60} min {int(duree) % 60:02d} s" if str(duree or "").isdigit() else "",
+        str(fm.get("plateforme") or ""),
+    ]
+    if any(morceaux):
+        lignes.append(" · ".join(x for x in morceaux if x))
+    if fm.get("themes"):
+        lignes.append("**Thèmes** : " + ", ".join(fm["themes"]))
+    return lignes
+
+
+def bloc_haut(phrase: str, video: str, url: str, fm: dict | None = None, categorie: str = "") -> list[str]:
+    """Faits + vidéo + infos : une ligne à deux colonnes (vidéo | texte), pour moins défiler.
+
+    Sans vidéo, on garde l'encart simple. La largeur du cadre vidéo est fixée par le CSS du vault.
+    """
+    infos = _infos(fm or {}, url, categorie)
+    if not video:
+        return ["> [!abstract] Les faits", f"> {phrase}", ""]
+    faits = "**Les faits**<br>" + phrase.replace("|", "\\|").replace("\n", " ")
+    cellule = "<br><br>".join([faits] + (["<br>".join(infos)] if infos else []))
+    return ["| | |", "|---|---|", f"| ![[{video}]] | {cellule} |", ""]
+
+
+def _ranger(vault: Path | None, identifiant: str, dossier: str, contenu: str) -> None:
+    """Garde la version brute (rien n'est perdu) dans `<vault>/.sources/<dossier>/`."""
+    if vault is not None and identifiant and contenu:
+        cible = vault / ".sources" / dossier / f"{identifiant}.txt"
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        cible.write_text(contenu + "\n", encoding="utf-8")
+
+
+def _liste_sources(sources: list[tuple[str, str, str]]) -> list[str]:
+    """`(titre, média, url)` -> section « Sources de presse » (vide s'il n'y en a pas)."""
+    if not sources:
+        return []
+    return ["## Sources de presse", ""] + [f"- [{t}]({u}) — {m}" for t, m, u in sources] + [""]
+
+
+# Mise en page V2 empilée : encart « Les faits », vidéo, lien — l'un sous l'autre.
+EMPILE = re.compile(
+    r"> \[!abstract\] Les faits\n((?:>[^\n]*\n)+)\n"
+    r"!\[\[(reels/[^\]|]+)(?:\|\d+)?\]\]\n\n"
+    r"(?:\[Voir le post d'origine\]\(([^)]+)\)\n)?"
+)
+
+
+def poser_sources(texte: str, sources: list[tuple[str, str, str]]) -> str:
+    """Pose (ou remplace) la section « Sources de presse » juste sous le tableau d'une fiche V3."""
+    texte = re.sub(r"^## Sources de presse\n.*?(?=^## |\Z)", "", texte, count=1, flags=re.MULTILINE | re.DOTALL)
+    if not sources:
+        return texte
+    bloc = "\n".join(_liste_sources(sources))
+    position = texte.find("\n## ")
+    if position == -1:
+        return texte.rstrip() + "\n\n" + bloc.rstrip() + "\n"
+    return texte[: position + 1] + bloc + "\n" + texte[position + 1 :]
+
+
+def vers_v3(
+    texte: str,
+    vault: Path | None = None,
+    identifiant: str = "",
+    sources: list[tuple[str, str, str]] | None = None,
+    phrase: str = "",
+) -> str | None:
+    """Fiche V2 empilée -> V3 : tout dans un tableau vidéo | faits, plus de « Liens », « Ce que dit le
+    reel » ni « Affirmations vérifiables » (rangés dans `.sources/`). None si la fiche n'est pas en V2.
+
+    `sources` : articles de presse qui corroborent le fait ; `phrase` : remplace la phrase des faits.
+    """
+    m = EMPILE.search(texte)
+    entete = re.match(r"^---\r?\n.*?\r?\n---\r?\n", texte, re.DOTALL)
+    if not m or not entete:
+        return None
+    corps = texte[entete.end() :]
+    sections = _sections(corps)
+    titre = (re.search(r"^# (.+)$", corps, re.MULTILINE) or [None, identifiant])[1]
+    faits = phrase or " ".join(re.sub(r"^>\s?", "", ligne) for ligne in m.group(1).splitlines()).strip()
+    cat = CATEGORIE.search(sections.get("Liens", ""))
+
+    _ranger(vault, identifiant, "detail", sections.get("Ce que dit le reel", ""))
+    _ranger(vault, identifiant, "affirmations", _utile(sections.get("Affirmations vérifiables", "")))
+
+    haut = [f"# {titre}", ""] + bloc_haut(
+        faits, m.group(2), m.group(3) or "", lire_frontmatter(texte), cat.group(1) if cat else ""
+    )
+    bas = _liste_sources(sources or [])
+    for nom in ("Texte à l'écran", "Transcript"):
+        if sections.get(nom):
+            bas += [f"## {nom}", "", sections[nom], ""]
+    return entete.group(0).rstrip("\n") + "\n\n" + "\n".join(haut + bas).rstrip() + "\n"
+
+
 def refondre(texte: str, vault: Path | None = None, identifiant: str = "") -> str | None:
-    """Renvoie la fiche au format V2, ou None si elle l'est déjà. Écrit les sources brutes si `vault`."""
+    """Renvoie la fiche au format V3, ou None si elle l'est déjà. Écrit les sources brutes si `vault`."""
     if "[!abstract] En une phrase" not in texte:
         return None
     m = re.match(r"^---\r?\n.*?\r?\n---\r?\n", texte, re.DOTALL)
@@ -124,32 +231,16 @@ def refondre(texte: str, vault: Path | None = None, identifiant: str = "") -> st
 
     brut_transcript = _utile(sections.get("Transcript", ""))
     brut_ocr = _utile(sections.get("Texte à l'écran", ""))
-    detail = retirer_horodatages(_utile(sections.get("Ce que dit le reel", "")))
-    faits = [
-        retirer_horodatages(DEBUT_HORODATAGE.sub("", ligne.lstrip("- ").strip()))
-        for ligne in _utile(sections.get("Affirmations vérifiables", "")).splitlines()
-        if ligne.strip()
-    ]
     noms = list(fm.get("entites") or [])
 
-    if vault is not None and identifiant:
-        for dossier, contenu in (("transcripts", brut_transcript), ("ocr", brut_ocr)):
-            if contenu:
-                cible = vault / ".sources" / dossier / f"{identifiant}.txt"
-                cible.parent.mkdir(parents=True, exist_ok=True)
-                cible.write_text(contenu + "\n", encoding="utf-8")
+    _ranger(vault, identifiant, "transcripts", brut_transcript)
+    _ranger(vault, identifiant, "ocr", brut_ocr)
+    _ranger(vault, identifiant, "detail", retirer_horodatages(_utile(sections.get("Ce que dit le reel", ""))))
+    _ranger(vault, identifiant, "affirmations", _utile(sections.get("Affirmations vérifiables", "")))
 
-    haut = [f"# {titre}", "", "> [!abstract] Les faits", f"> {phrase}", ""]
-    if video:
-        haut += [f"![[{video.group(1)}|{LARGEUR_VIDEO}]]", ""]
-    if url:
-        haut += [f"[Voir le post d'origine]({url})", ""]
+    haut = [f"# {titre}", ""] + bloc_haut(phrase, video.group(1) if video else "", url, fm)
 
     bas: list[str] = []
-    if detail:
-        bas += ["## Ce que dit le reel", "", detail, ""]
-    if faits:
-        bas += ["## Affirmations vérifiables", ""] + [f"- {f}" for f in faits] + [""]
     transcript = transcript_propre(brut_transcript)
     ocr = ocr_propre(brut_ocr, noms)
     if ocr and not redondant(ocr, transcript):
@@ -173,7 +264,8 @@ def main() -> int:
     faites = 0
     for chemin in fiches:
         texte = chemin.read_text(encoding="utf-8")
-        nouveau = refondre(texte, vault, lire_frontmatter(texte).get("id") or chemin.stem)
+        identifiant = lire_frontmatter(texte).get("id") or chemin.stem
+        nouveau = refondre(texte, vault, identifiant) or vers_v3(texte, vault, identifiant)
         if nouveau is None:
             continue
         if args.essai:

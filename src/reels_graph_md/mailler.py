@@ -154,11 +154,26 @@ def poser_liens(f: dict, avec_page: set[str] | None = None) -> bool:
     if not principal or (avec_page is not None and principal not in avec_page):
         return False
 
+    ancien = f["texte"]
+    # Fiche V3 : la catégorie vit dans le tableau vidéo | faits, pas dans une section « Liens ».
+    ligne_tableau = re.search(r"^\| !\[\[reels/.*\|$", ancien, re.MULTILINE)
+    if ligne_tableau:
+        ligne = ligne_tableau.group(0)
+        if "Catégorie : [[" in ligne:
+            nouvelle = re.sub(r"Catégorie : \[\[[^\]]*\]\]", f"Catégorie : [[{principal}]]", ligne, count=1)
+        else:
+            nouvelle = ligne[:-2] + f"<br><br>Catégorie : [[{principal}]] |"
+        texte = ancien.replace(ligne, nouvelle, 1)
+        if texte == ancien:
+            return False
+        f["chemin"].write_text(texte, encoding="utf-8")
+        f["texte"] = texte
+        return True
+
     nouveau = f"{MARQUEUR}\n\nCatégorie : [[{principal}]]\n\n"
 
     # Idempotence : on retire la section précédente, où qu'elle soit, avant de la reposer.
     # Elle va sous le résumé, avant le corps : en fin de fiche, après le transcript, personne ne la voit.
-    ancien = f["texte"]
     texte = re.sub(rf"^{MARQUEUR}\n.*?(?=^## |\Z)", "", ancien, count=1, flags=re.MULTILINE | re.DOTALL)
     position = texte.find("\n## ")
     if position != -1:
