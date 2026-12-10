@@ -28,7 +28,7 @@ Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, cent
 | Titres courts, sans présentateur | Fait (439) |
 | `propos de politiques` éclaté | Fait : Scandales et mensonges, Élections et partis, Gouvernement et Parlement |
 | Mise en page V3 (tableau vidéo \| faits + catégorie + lien + infos ; plus de « Liens », « Ce que dit le reel », « Affirmations vérifiables », rangés dans `.sources/`) | Fait sur `Politique/` (439) |
-| Sources de presse (section sous le tableau, `scripts/enrichissement/poser_sources.py`) | 82 fiches sur 439 après trois passes. Sources uniquement pour Politique, et pas pour les vidéos de citoyens, sketchs ou opinions (écartés sans recherche). Les ~220 fiches restantes ont été cherchées ou écartées : peu de chances d'en trouver davantage |
+| Sources de presse (section sous le tableau, `scripts/enrichissement/poser_sources.py`) | 141 fiches sur 439. Uniquement Politique, pas pour les vidéos de citoyens, sketchs ou opinions. Le moteur de recherche de l'assistant est bloqué sur Le Monde, Libération, Le Figaro, Le Parisien et franceinfo : la troisième passe passe par Google Actualités (flux RSS), dont les liens sont des redirections Google qui ouvrent l'article. Titres et rapprochements non relus |
 | Phrase « Les faits » (le fait en premier, comme la fiche AfD) | Réécrite sur les 439 fiches Politique par sous-agents, à partir du transcript et de l'OCR. Non relue une à une : une dizaine de fiches au fait peu précis (musique, légende vide) ne sont que reformulées |
 | Autres dossiers (Tech & IA, Humour…) | Pas encore passés en V2 |
 
