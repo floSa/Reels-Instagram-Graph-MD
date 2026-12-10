@@ -30,7 +30,8 @@ Objectif : **une fiche lisible d'un seul coup d'œil**, sans scroll infini, cent
 | Mise en page V3 (tableau vidéo \| faits + catégorie + lien + infos ; plus de « Liens », « Ce que dit le reel », « Affirmations vérifiables », rangés dans `.sources/`) | Fait sur `Politique/` (439) |
 | Sources de presse (section sous le tableau, `scripts/enrichissement/poser_sources.py`) | 141 fiches sur 439. Uniquement Politique, pas pour les vidéos de citoyens, sketchs ou opinions. Le moteur de recherche de l'assistant est bloqué sur Le Monde, Libération, Le Figaro, Le Parisien et franceinfo : la troisième passe passe par Google Actualités (flux RSS), dont les liens sont des redirections Google qui ouvrent l'article. Titres et rapprochements non relus |
 | Phrase « Les faits » (le fait en premier, comme la fiche AfD) | Réécrite sur les 439 fiches Politique par sous-agents, à partir du transcript et de l'OCR. Non relue une à une : une dizaine de fiches au fait peu précis (musique, légende vide) ne sont que reformulées |
-| Autres dossiers (Tech & IA, Humour…) | Pas encore passés en V2 |
+| Autres dossiers (Culture & Médias, Divers, Humour, Jeux, Sport, Tech & IA) | Passés en V3 le 10 décembre (281 fiches, sans sources de presse : uniquement Politique). `reels-refonte` convertit désormais tous les dossiers et ignore les fiches `brut` ; `appliquer.sh` l'appelle |
+| Fiches « à vérifier » | 45 relues avec 6 images par vidéo (`scripts/enrichissement/retitrer.py`) : nouveaux titres et phrases, 1 reste à vérifier. Images non toutes examinées par les agents (3 à 5 sur 6) ; certains détails (œuvre jouée, personne) volontairement non nommés quand rien ne les prouve |
 
 Attention : `reels-mailler` travaille sur tout le vault et crée des sous-dossiers de thème dans les dossiers plats (Humour, Sport…). Ne le lancer qu'après avoir vérifié, ou remettre les dossiers à plat ensuite.
 

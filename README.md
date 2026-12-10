@@ -129,7 +129,7 @@ uv run --extra ocr reels-ocr --vault ~/Vault --processus 8
 
 # enrichissement : paquets de fiches brutes → lots JSON rédigés selon consignes.md → application
 uv run python scripts/enrichissement/extraire.py ~/Vault paquets 25   # --tout : tout le vault
-bash scripts/enrichissement/appliquer.sh ~/Vault lots     # applique, range, régénère liens et index
+bash scripts/enrichissement/appliquer.sh ~/Vault lots     # applique, passe en V3, range, régénère liens et index
 
 # le maillage seul (pages de thème et de collection)
 uv run reels-mailler --vault ~/Vault
