@@ -35,7 +35,7 @@ from .live import ErreurLive
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"
 DOC_RAIL = "27602599562734455"  # CometSaveLeftRailPaginationQuery
-DOC_RACINE = "29436828669279523"  # CometSaveCollectionRootQuery (variables lues dans la page)
+DOC_RACINE = "29839212805697090"  # CometSaveCollectionRootQuery (variables lues dans la page)
 DOC_ELEMENTS = "29280741214928566"  # CometSaveCollectionAllItemsPaginationQuery
 ESSAIS_RESEAU = 5
 ATTENTE_RESEAU = 15.0
@@ -188,7 +188,9 @@ def lire_enregistres(cookies: dict[str, str], *, pause: float = 2.0, ouvrir=urll
     for gid, nom in groupes.items():
         html = page(f"https://www.facebook.com/saved/?list_id={gid}")
         dtsg = jeton(html)
-        racine = objet_apres(html, f'"queryID":"{DOC_RACINE}","variables":')
+        m_racine = re.search(r'CometSaveCollectionRootQuery[^}]*"queryID":"\d+","variables":', html)
+        cle_racine = m_racine.group(0) if m_racine else f'"queryID":"{DOC_RACINE}","variables":'
+        racine = objet_apres(html, cle_racine)
         liste = next((c for bloc in blocs_precharges(html) for c in connexions(bloc)
                       if c["edges"] and champ(c["edges"][0], "savable_permalink")), None)
         while liste:

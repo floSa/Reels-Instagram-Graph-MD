@@ -37,12 +37,12 @@ PAGES = {
     ),
     "https://www.facebook.com/saved/?list_id=1": html(
         JETON,
-        '{"queryID":"29436828669279523","variables":{"scale":1}}',
+        f'{{"queryID":"{facebook.DOC_RACINE}","variables":{{"scale":1}}}}',
         bbox({"node": {"items": liste([element("https://www.facebook.com/reel/111/?ref=saved", "Débat")], "p2")}}),
     ),
     "https://www.facebook.com/saved/?list_id=2": html(
         JETON,
-        '{"queryID":"29436828669279523","variables":{"scale":1}}',
+        f'{{"queryID":"{facebook.DOC_RACINE}","variables":{{"scale":1}}}}',
         bbox({"node": {"items": liste([element("https://www.facebook.com/reel/111/?ref=saved")])}}),
     ),
 }
