@@ -55,7 +55,7 @@ def _remplacer_section(texte: str, titre: str, contenu: str) -> str:
     )
     if not motif.search(texte):
         raise ErreurLot(f"section « {titre} » introuvable")
-    return motif.sub(f"## {titre}\n\n{contenu.strip()}\n\n", texte, count=1)
+    return motif.sub(lambda _m: f"## {titre}\n\n{contenu.strip()}\n\n", texte, count=1)
 
 
 def _remplacer_liste(texte: str, cle: str, valeurs: list[str]) -> str:
@@ -128,7 +128,7 @@ def appliquer(chemin: Path, donnees: dict) -> None:
     phrase = str(donnees["phrase"]).strip()
     texte = re.sub(
         r"> \[!abstract\] En une phrase\n> .*",
-        f"> [!abstract] En une phrase\n> {phrase}",
+        lambda _m: f"> [!abstract] En une phrase\n> {phrase}",
         texte,
         count=1,
     )
